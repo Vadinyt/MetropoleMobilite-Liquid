@@ -17,16 +17,47 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Prepare installed Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:?Android SDK missing}"
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ] || [ ! -x "$SDK/build-tools/35.0.0/apksigner" ]; then
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - run: gradle --no-daemon :module:assembleDebug :module:lintDebug
-      - run: |
+      - name: Verify and stage APK
+        run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose module/build/outputs/apk/debug/module-debug.apk
+          cp module/build/outputs/apk/debug/module-debug.apk MetropoleLiquid-LSPosed-v0.2.0-alpha.apk
+          sha256sum MetropoleLiquid-LSPosed-v0.2.0-alpha.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: MetropoleLiquid-LSPosed-debug
-          path: module/build/outputs/apk/debug/module-debug.apk
+          path: |
+            MetropoleLiquid-LSPosed-v0.2.0-alpha.apk
+            SHA256SUMS
           if-no-files-found: error
+  alpha-release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MetropoleLiquid-LSPosed-debug
+      - name: Publish new alpha only after successful build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v0.2.0-alpha >/dev/null 2>&1; then
+            echo "Existing alpha preserved; artifact remains available."
+            exit 0
+          fi
+          gh release create v0.2.0-alpha MetropoleLiquid-LSPosed-v0.2.0-alpha.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "v0.2.0-alpha — GlassLayer LSPosed" --notes "Experimental, debug-signed independent LSPosed module. Built and signature-checked by CI; real-device rendering and compatibility are untested. Scope only fr.cityway.maas.leticket versionCode 29212333. GlassLayer shader adapted under GPL-3.0; no original app APK distributed. The original app remains installed. Disable the module to restore the original UI."
