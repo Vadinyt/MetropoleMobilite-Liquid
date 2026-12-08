@@ -68,6 +68,22 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
         Log.i("MetropoleLiquid","MAP_HEADER_ATTACHED layout="+(home?"home":"proximity")+" parts="+controller.parts.size());
     }
 
+    // The primary detail action is a native MaterialButton above the home map.
+    static void attachDetailAction(View root){
+        if(XposedHelpers.getAdditionalInstanceField(root,"mapDetailGlass")!=null)return;
+        View button=Entry.hostView(root,0x7f0a024e);
+        if(!(button instanceof Button)||!button.getClass().getName().endsWith("MaterialButton"))return;
+        MapHeaderGlass controller=new MapHeaderGlass(root);
+        Part part=new Part(button,false);
+        controller.parts.add(part);
+        XposedHelpers.setAdditionalInstanceField(root,"mapDetailGlass",controller);
+        part.prepare();
+        Entry.observe(root,()->{if(button.isShown())part.reconcile();});
+        root.addOnAttachStateChangeListener(controller);
+        if(root.isAttachedToWindow())controller.onViewAttachedToWindow(root);
+        Log.i("MetropoleLiquid","STOP_DETAIL_MAP_ACTION_ATTACHED");
+    }
+
     private TextureView choose(View view){
         if(view instanceof TextureView){
             TextureView t=(TextureView)view;
@@ -106,6 +122,9 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
         if(!attached||!root.hasWindowFocus())return;
         handler.postDelayed(tick,100);
         if(!root.isShown()||root.getWindowVisibility()!=View.VISIBLE)return;
+        boolean visiblePart=false;
+        for(Part part:parts)if(part.view.isShown()){visiblePart=true;break;}
+        if(!visiblePart){if(texture!=null||frame!=null){texture=null;frame=null;for(Part part:parts)part.reset();}return;}
         try{
             TextureView t=mapTexture(root.getRootView());
             if(t==null){if(++misses==10)Log.i("MetropoleLiquid","MAP_HEADER_TEXTURE_UNAVAILABLE");return;}
@@ -155,6 +174,12 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
                 styleChildren(view);
             }else{
                 if(!TRANSPARENT.equals(view.getBackgroundTintList()))view.setBackgroundTintList(TRANSPARENT);
+                if(view instanceof Button){
+                    Button b=(Button)view;
+                    if(!WHITE.equals(b.getTextColors()))b.setTextColor(WHITE);
+                    if(!TRANSPARENT.equals(XposedHelpers.callMethod(b,"getStrokeColor")))
+                        XposedHelpers.callMethod(b,"setStrokeColor",TRANSPARENT);
+                }
                 if(view instanceof ImageView&&!WHITE.equals(((ImageView)view).getImageTintList()))
                     ((ImageView)view).setImageTintList(WHITE);
             }
@@ -176,7 +201,9 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
             if(!view.isShown()||view.getWidth()<=0||view.getHeight()<=0)return;
             view.getLocationOnScreen(position);
             int l=position[0]-sourceOrigin[0],t=position[1]-sourceOrigin[1],w=view.getWidth(),h=view.getHeight();
-            if(l<0||t<0||l+w>source.getWidth()||t+h>source.getHeight())return;
+            if(l<0||t<0||l+w>source.getWidth()||t+h>source.getHeight()){
+                if(sample!=null){sample=null;view.invalidate();}return;
+            }
             float sx=(float)raw.getWidth()/source.getWidth(),sy=(float)raw.getHeight()/source.getHeight();
             crop.set(Math.round(l*sx),Math.round(t*sy),Math.round((l+w)*sx),Math.round((t+h)*sy));
             if(crop.isEmpty())return;
@@ -191,10 +218,10 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
             bounds.set(0,0,view.getWidth(),view.getHeight());
             float d=view.getResources().getDisplayMetrics().density;
             float radius=Math.min(bounds.width(),bounds.height())/2f;
-            if(optics.draw(canvas,bounds,sample,radius,2.4f*d)){
+            if(view.isEnabled()&&optics.draw(canvas,bounds,sample,radius,2.4f*d)){
                 if(!logged){logged=true;Log.i("MetropoleLiquid",pill?"MAP_SEARCH_GLASS_RENDERED":"MAP_CONTROL_GLASS_RENDERED");}
             }else{
-                paint.setColor(0xff20242c);
+                paint.setColor(view.isEnabled()?0xff20242c:0xff343842);
                 canvas.drawRoundRect(new RectF(bounds),radius,radius,paint);
                 paint.setColor(Color.WHITE);
             }

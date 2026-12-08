@@ -19,7 +19,11 @@ final class ThemeViews {
         "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
         "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
         "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
-        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment","around_me_bottom_sheet_fragment","around_me_bottom_sheet_item_category_mode","around_me_bottom_sheet_item_category_recycler_view","around_me_bottom_sheet_item_line_stop_area","around_me_bottom_sheet_item_line_stop_point","around_me_bottom_sheet_item_bike_sharing_station","around_me_bottom_sheet_item_point_of_sale","around_me_bottom_sheet_item_park","around_me_bottom_sheet_item_park_and_ride","around_me_bottom_sheet_item_point_of_interest","proximity_v2_search_bar","around_me_bottom_sheet_item_more_infos");
+        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment","around_me_bottom_sheet_fragment","around_me_bottom_sheet_item_category_mode","around_me_bottom_sheet_item_category_recycler_view","around_me_bottom_sheet_item_line_stop_area","around_me_bottom_sheet_item_line_stop_point","around_me_bottom_sheet_item_bike_sharing_station","around_me_bottom_sheet_item_point_of_sale","around_me_bottom_sheet_item_park","around_me_bottom_sheet_item_park_and_ride","around_me_bottom_sheet_item_point_of_interest","proximity_v2_search_bar","around_me_bottom_sheet_item_more_infos",
+        "home_fragment","route_fragment","route_tab_layout","result_fragment","result_item",
+        "result_item_default_layout","result_item_separator_image","result_item_section","result_item_error",
+        "trip_results_v2_item_journey","around_me_detail_bottom_sheet_fragment","bottom_sheet_detail_modular",
+        "bottom_sheet_detail_line_info","detail_secondary_button_layout");
     static boolean supports(String name){return NAMES.contains(name);}
     private static View id(View v,int id){return Entry.hostView(v,id);}
     private static void surface(View v,int color){
@@ -114,9 +118,107 @@ final class ThemeViews {
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(TEXT);e.setHintTextColor(MUTED);}
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)searchHints(g.getChildAt(i));}
     }
+    private static final ColorStateList ACTION_TEXT=new ColorStateList(
+        new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},
+        new int[]{0xff858b96,TEXT});
+    private static final ColorStateList ACTION_SURFACE=new ColorStateList(
+        new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_pressed},new int[]{}},
+        new int[]{0xff252933,0xff444b58,0xff292f39});
+    private static final ColorStateList ACTION_BORDER=ColorStateList.valueOf(0xff535c69);
+    private static void detailAction(View v){
+        if(!(v instanceof Button)||!v.getClass().getName().endsWith("MaterialButton"))return;
+        Button b=(Button)v;
+        if(!ACTION_TEXT.equals(b.getTextColors()))b.setTextColor(ACTION_TEXT);
+        if(!ACTION_SURFACE.equals(b.getBackgroundTintList()))b.setBackgroundTintList(ACTION_SURFACE);
+        if(!ACTION_BORDER.equals(XposedHelpers.callMethod(b,"getStrokeColor")))
+            XposedHelpers.callMethod(b,"setStrokeColor",ACTION_BORDER);
+        int radius=Math.round(16*b.getResources().getDisplayMetrics().density);
+        if(!Integer.valueOf(radius).equals(XposedHelpers.callMethod(b,"getCornerRadius")))
+            XposedHelpers.callMethod(b,"setCornerRadius",radius);
+    }
+    private static void neutralIcon(View v){
+        if(!(v instanceof ImageView))return;
+        ImageView image=(ImageView)v;
+        ColorStateList tint=image.getImageTintList();
+        if(tint!=null&&neutralDark(tint.getColorForState(image.getDrawableState(),tint.getDefaultColor())))
+            image.setImageTintList(ColorStateList.valueOf(MUTED));
+    }
+    private static void routeRow(View root){
+        text(root,TEXT,0x7f0a038f,0x7f0a038e,0x7f0a04e3,0x7f0a04e2,0x7f0a0744,0x7f0a02b6,
+            0x7f0a091c,0x7f0a0158,0x7f0a0279,0x7f0a01a8,0x7f0a01ab);
+        for(int i:new int[]{0x7f0a00b3,0x7f0a091e,0x7f0a015a,0x7f0a027a})neutralIcon(id(root,i));
+        // Network badges, fare colors, disruption and realtime indicators are untouched.
+    }
+    private static void applyPersistent(View root,Runnable action){
+        action.run();Entry.observe(root,action);
+    }
     static void apply(String name,View root){
         if(!supports(name))return;
         switch(name){
+            case "home_fragment":
+                // Verified home_fragment.xml: do not touch the map or the other sheets.
+                applyPersistent(root,()->{
+                    materialCard(id(root,0x7f0a024b),BG,22);
+                    materialCard(id(root,0x7f0a024d),0xff737b89,3);
+                });
+                MapHeaderGlass.attachDetailAction(root);
+                break;
+            case "route_fragment":
+                applyPersistent(root,()->{
+                    surfaces(root,BG,0x7f0a07aa,0x7f0a00c3,0x7f0a090c);
+                    surfaces(root,0xff333944,0x7f0a0280,0x7f0a027e,0x7f0a0287);
+                    text(root,TEXT,0x7f0a02d5);
+                });
+                android.util.Log.i("MetropoleLiquid","ROUTE_RESULTS_THEME_READY");
+                break;
+            case "route_tab_layout":
+                applyPersistent(root,()->{
+                    text(root,TEXT,0x7f0a08ea);
+                    neutralIcon(id(root,0x7f0a03ab));
+                });
+                break;
+            case "result_fragment":
+                applyPersistent(root,()->{
+                    surface(root,BG);surfaces(root,BG,0x7f0a0676);
+                    text(root,TEXT,0x7f0a02d5);
+                });
+                break;
+            case "result_item":
+                rounded(root,CARD,14);
+                applyPersistent(root,()->routeRow(root));
+                break;
+            case "result_item_default_layout":
+                applyPersistent(root,()->{
+                    text(root,TEXT,0x7f0a04f1);text(root,MUTED,0x7f0a020a);
+                });
+                break;
+            case "result_item_separator_image":
+                neutralIcon(root);break;
+            case "result_item_section":
+            case "result_item_error":
+                surface(root,BG);text(root,TEXT,0x7f0a036c,0x7f0a0062);break;
+            case "trip_results_v2_item_journey":
+                rounded(root,CARD,14);
+                applyPersistent(root,()->text(root,TEXT,0x7f0a089d,0x7f0a0895,0x7f0a089a,
+                    0x7f0a0899,0x7f0a089b,0x7f0a089c));
+                break;
+            case "around_me_detail_bottom_sheet_fragment":
+                applyPersistent(root,()->surface(root,BG));
+                android.util.Log.i("MetropoleLiquid","STOP_DETAIL_THEME_READY");
+                break;
+            case "bottom_sheet_detail_modular":
+                applyPersistent(root,()->{
+                    materialCard(root,BG,0);
+                    text(root,TEXT,0x7f0a084b);
+                    text(root,MUTED,0x7f0a08b8,0x7f0a0279,0x7f0a0073,0x7f0a0239);
+                    surfaces(root,0xff373e49,0x7f0a036d,0x7f0a06f7);
+                });
+                break;
+            case "bottom_sheet_detail_line_info":
+                applyPersistent(root,()->text(root,TEXT,0x7f0a045f,0x7f0a06fd));
+                break;
+            case "detail_secondary_button_layout":
+                applyPersistent(root,()->detailAction(root));break;
             case "home_bottom_sheet_fragment":
                 // Transparent original underlay; leave the active MapGlass drawable intact.
                 surface(root,Color.TRANSPARENT);

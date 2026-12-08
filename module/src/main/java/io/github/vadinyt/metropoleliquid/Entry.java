@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.13.0-alpha");MapSource.install(lp.classLoader);MenuPalette.install(ctx,lp.classLoader);DialogAndLoginTheme.install();TicketEmptyTheme.install(ctx,lp.classLoader);try{MapHeaderGlass.install();}catch(Throwable e){XposedBridge.log("MetropoleLiquid: map header unavailable "+e);}install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.14.0-alpha");MapSource.install(lp.classLoader);MenuPalette.install(ctx,lp.classLoader);DialogAndLoginTheme.install();TicketEmptyTheme.install(ctx,lp.classLoader);try{MapHeaderGlass.install();}catch(Throwable e){XposedBridge.log("MetropoleLiquid: map header unavailable "+e);}install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
