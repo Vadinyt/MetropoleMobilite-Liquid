@@ -32,13 +32,13 @@ jobs:
       - name: Verify and stage APK
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose module/build/outputs/apk/debug/module-debug.apk
-          cp module/build/outputs/apk/debug/module-debug.apk MetropoleLiquid-LSPosed-v0.12.0-alpha.apk
-          sha256sum MetropoleLiquid-LSPosed-v0.12.0-alpha.apk > SHA256SUMS
+          cp module/build/outputs/apk/debug/module-debug.apk MetropoleLiquid-LSPosed-v0.13.0-alpha.apk
+          sha256sum MetropoleLiquid-LSPosed-v0.13.0-alpha.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: MetropoleLiquid-LSPosed-debug
           path: |
-            MetropoleLiquid-LSPosed-v0.12.0-alpha.apk
+            MetropoleLiquid-LSPosed-v0.13.0-alpha.apk
             SHA256SUMS
           if-no-files-found: error
   alpha-release:
@@ -56,8 +56,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view v0.12.0-alpha >/dev/null 2>&1; then
+          if gh release view v0.13.0-alpha >/dev/null 2>&1; then
             echo "Existing alpha preserved; artifact remains available."
             exit 0
           fi
-          gh release create v0.12.0-alpha MetropoleLiquid-LSPosed-v0.12.0-alpha.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "v0.12.0-alpha — Full map sampling and signed-out appearance" --notes "Experimental, debug-signed independent LSPosed module. Built and signature-checked by CI; real-device rendering and compatibility are untested. Scope only fr.cityway.maas.leticket versionCode 29212333. GlassLayer shader adapted under GPL-3.0; no original app APK distributed. The original app remains installed. Disable the module to restore the original UI."
+          gh release create v0.13.0-alpha MetropoleLiquid-LSPosed-v0.13.0-alpha.apk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "v0.13.0-alpha — Proximity footer and sheet corner polish" --notes "Experimental, debug-signed independent LSPosed module. Built and signature-checked by CI; real-device rendering and compatibility are untested. Scope only fr.cityway.maas.leticket versionCode 29212333. GlassLayer shader adapted under GPL-3.0; no original app APK distributed. The original app remains installed. Disable the module to restore the original UI."

@@ -24,3 +24,7 @@ Les layouts `home_search_bar` et `proximity_v2_search_bar` reçoivent un fond op
 ## v0.12.0-alpha
 
 La navigation et les surfaces secondaires utilisent la texture complète déjà acquise par le panneau principal lorsque disponible, avec coordonnées écran converties en coordonnées locales. Le repli du panneau n'entraîne donc plus mécaniquement une perte de zone échantillonnable. Le repli hors carte reste opaque volontairement. `TicketEmptyTheme` limite le thème à MTicketError lorsque les deux identifiants de message correspondent exactement à l'écran non connecté. Seuls le modifier de fond et les couleurs des deux textes sont personnalisés ; le bouton et toutes ses actions restent d'origine. Le test réel de cet écran est nécessaire. Le thème des pages WebView d'identification reste soumis au thème hôte clair ; aucune injection ni modification de connexion.
+
+## v0.13.0-alpha
+
+Finition ciblée de `around_me_bottom_sheet_item_more_infos` (fond, instruction et bouton natif Ouvrir la carte) et du fond de la carte parente du panneau de proximité (`0x7f0a00a1`), identifiés dans l'APK hôte. Aucun changement de capture, shader, navigation ou action du bouton. Diagnostic : `PROXIMITY_FOOTER_STYLED`. Validation visuelle nécessaire sur appareil.

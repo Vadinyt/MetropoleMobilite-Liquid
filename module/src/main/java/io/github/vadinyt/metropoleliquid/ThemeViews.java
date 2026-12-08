@@ -19,7 +19,7 @@ final class ThemeViews {
         "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
         "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
         "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
-        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment","around_me_bottom_sheet_fragment","around_me_bottom_sheet_item_category_mode","around_me_bottom_sheet_item_category_recycler_view","around_me_bottom_sheet_item_line_stop_area","around_me_bottom_sheet_item_line_stop_point","around_me_bottom_sheet_item_bike_sharing_station","around_me_bottom_sheet_item_point_of_sale","around_me_bottom_sheet_item_park","around_me_bottom_sheet_item_park_and_ride","around_me_bottom_sheet_item_point_of_interest","proximity_v2_search_bar");
+        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment","around_me_bottom_sheet_fragment","around_me_bottom_sheet_item_category_mode","around_me_bottom_sheet_item_category_recycler_view","around_me_bottom_sheet_item_line_stop_area","around_me_bottom_sheet_item_line_stop_point","around_me_bottom_sheet_item_bike_sharing_station","around_me_bottom_sheet_item_point_of_sale","around_me_bottom_sheet_item_park","around_me_bottom_sheet_item_park_and_ride","around_me_bottom_sheet_item_point_of_interest","proximity_v2_search_bar","around_me_bottom_sheet_item_more_infos");
     static boolean supports(String name){return NAMES.contains(name);}
     private static View id(View v,int id){return Entry.hostView(v,id);}
     private static void surface(View v,int color){
@@ -159,6 +159,47 @@ final class ThemeViews {
                 break;
             case "around_me_bottom_sheet_fragment":
                 rounded(root,BG,18);surfaces(root,BG,0x7f0a00a6);text(root,MUTED,0x7f0a00a5);
+                // The home layout contains a dedicated MaterialCardView for proximity.
+                // Keep its native shape, behavior, clipping and drag handle.
+                Entry.observe(root,()->{
+                    android.view.ViewParent ancestor=root.getParent();
+                    while(ancestor instanceof View){
+                        View container=(View)ancestor;
+                        if(container.getId()==0x7f0a00a1 && id(container,0x7f0a00a1)==container
+                            &&container.getClass().getName().endsWith("MaterialCardView")){
+                            Object current=XposedHelpers.callMethod(container,"getCardBackgroundColor");
+                            if(!(current instanceof ColorStateList)||((ColorStateList)current).getDefaultColor()!=BG)
+                                XposedHelpers.callMethod(container,"setCardBackgroundColor",BG);
+                            break;
+                        }
+                        ancestor=container.getParent();
+                    }
+                });
+                break;
+            case "around_me_bottom_sheet_item_more_infos":
+                // Exact native footer: instruction and Open map button.
+                Runnable footer=()->{
+                    materialCard(root,CARD,12);
+                    text(root,MUTED,0x7f0a084b);
+                    View action=id(root,0x7f0a05c7);
+                    if(action instanceof Button && action.getClass().getName().endsWith("MaterialButton")){
+                        Button b=(Button)action;
+                        ColorStateList fg=new ColorStateList(new int[][]{
+                            new int[]{-android.R.attr.state_enabled},new int[]{}
+                        },new int[]{0xff89919d,ACCENT});
+                        ColorStateList tint=ColorStateList.valueOf(0xff303641);
+                        ColorStateList stroke=ColorStateList.valueOf(0xff59616d);
+                        if(!fg.equals(b.getTextColors()))b.setTextColor(fg);
+                        if(!tint.equals(b.getBackgroundTintList()))b.setBackgroundTintList(tint);
+                        if(!stroke.equals(XposedHelpers.callMethod(b,"getStrokeColor")))
+                            XposedHelpers.callMethod(b,"setStrokeColor",stroke);
+                        int radius=Math.round(16*b.getResources().getDisplayMetrics().density);
+                        if(!Integer.valueOf(radius).equals(XposedHelpers.callMethod(b,"getCornerRadius")))
+                            XposedHelpers.callMethod(b,"setCornerRadius",radius);
+                    }
+                };
+                footer.run();Entry.observe(root,footer);
+                android.util.Log.i("MetropoleLiquid","PROXIMITY_FOOTER_STYLED");
                 break;
             case "around_me_bottom_sheet_item_category_mode":
                 surface(root,BG);text(root,TEXT,0x7f0a00a9);break;
