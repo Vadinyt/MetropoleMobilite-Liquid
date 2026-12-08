@@ -1,0 +1,32 @@
+name: Build LSPosed module
+on:
+  push:
+    paths:
+      - 'module/**'
+      - 'settings.gradle'
+      - '.github/workflows/module.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon :module:assembleDebug :module:lintDebug
+      - run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose module/build/outputs/apk/debug/module-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MetropoleLiquid-LSPosed-debug
+          path: module/build/outputs/apk/debug/module-debug.apk
+          if-no-files-found: error

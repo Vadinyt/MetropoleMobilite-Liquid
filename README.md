@@ -27,3 +27,7 @@ Sur les trois APK fournis pour le développement : CRC ZIP valides en entrée et
 ## Périmètre
 
 Aucun changement des API, de la logique de paiement, de validation des titres ou des mécanismes d'authentification. Aucun contournement de vérification de signature. Les ressources d'origine, marques et applications demeurent la propriété de leurs titulaires.
+
+## Nouvelle approche : module LSPosed (v0.2.0-dev)
+
+Le développement privilégie désormais un module séparé, sans re-signature de l'application officielle. Voir [architecture, provenance GlassLayer et compilation](docs/LSPOSED.md). Version expérimentale, compilation et rendu à valider.
