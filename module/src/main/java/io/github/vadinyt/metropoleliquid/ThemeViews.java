@@ -135,7 +135,8 @@ final class ThemeViews {
                 if(favoriteButton instanceof Button)((Button)favoriteButton).setBackgroundTintList(ColorStateList.valueOf(0xff303641));
                 break;
             case "around_me_bottom_sheet_fragment":
-                rounded(root,BG,18);surfaces(root,BG,0x7f0a00a6);text(root,MUTED,0x7f0a00a5);break;
+                rounded(root,BG,18);surfaces(root,BG,0x7f0a00a6);text(root,MUTED,0x7f0a00a5);
+                break;
             case "around_me_bottom_sheet_item_category_mode":
                 surface(root,BG);text(root,TEXT,0x7f0a00a9);break;
             case "around_me_bottom_sheet_item_category_recycler_view":
@@ -160,6 +161,10 @@ final class ThemeViews {
             case "proximity_v2_search_bar":
                 materialCard(id(root,0x7f0a06d6),CARD,24);
                 text(root,TEXT,0x7f0a0075);
+                Entry.observe(root,()->{
+                    materialCard(id(root,0x7f0a06d6),CARD,24);
+                    text(root,TEXT,0x7f0a0075);
+                });
                 View lookup=id(root,0x7f0a00c6);
                 if(lookup instanceof Button){
                     XposedHelpers.callMethod(lookup,"setIconTint",ColorStateList.valueOf(TEXT));
@@ -231,7 +236,18 @@ final class ThemeViews {
             case "disruptions_boards_fragment":
                 // Do not alter the Compose control itself; theme its native container only.
                 surface(root,BG);surfaces(root,BG,0x7f0a020b,0x7f0a067c,0x7f0a0676);
-                surfaces(root,0xff303641,0x7f0a070a);break;
+                surfaces(root,0xff303641,0x7f0a070a);
+                // The original layout also contains a separate anonymous 4dp shadow drawable.
+                if(root instanceof ViewGroup){
+                    ViewGroup g=(ViewGroup)root;
+                    for(int i=0;i<g.getChildCount();i++){
+                        View child=g.getChildAt(i);
+                        if(child.getClass()==View.class&&child.getId()==View.NO_ID&&child.getLayoutParams()!=null
+                            &&child.getLayoutParams().height>0&&child.getLayoutParams().height<=Math.round(4.5f*root.getResources().getDisplayMetrics().density))
+                            surface(child,Color.TRANSPARENT);
+                    }
+                }
+                break;
             case "disruptions_states_subnetwork_section_item":
                 surface(root,BG);text(root,TEXT,0x7f0a07fa,0x7f0a07fb);break;
             case "disruption_detail_fragment":

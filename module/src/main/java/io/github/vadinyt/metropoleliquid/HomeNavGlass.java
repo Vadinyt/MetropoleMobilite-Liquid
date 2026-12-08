@@ -11,7 +11,9 @@ import de.robv.android.xposed.XposedHelpers;
 final class HomeNavGlass extends Drawable {
     private final View nav;
     private final Optics optics=new Optics();
-    private final Paint paint=new Paint(3);
+    private final Paint paint=new Paint(3), copyPaint=new Paint(3);
+    private String previousReason="";
+    private void reason(String value){if(!value.equals(previousReason)){previousReason=value;Log.i("MetropoleLiquid",value);}}
     private final Rect crop=new Rect();
     private final int[] navOrigin=new int[2], sheetOrigin=new int[2];
     private Bitmap sample;
@@ -39,22 +41,27 @@ final class HomeNavGlass extends Drawable {
                         nav.getLocationOnScreen(navOrigin);panel.getLocationOnScreen(sheetOrigin);
                         Rect inPanel=new Rect(bounds);
                         inPanel.offset(navOrigin[0]-sheetOrigin[0],navOrigin[1]-sheetOrigin[1]);
-                        if(region.contains(inPanel)){
+                        Rect overlap=new Rect(inPanel);
+                        if(overlap.intersect(region)&&overlap.width()* (long)overlap.height()>=inPanel.width()*(long)inPanel.height()*0.8){
                             float sx=(float)source.getWidth()/region.width(),sy=(float)source.getHeight()/region.height();
-                            crop.set(Math.round((inPanel.left-region.left)*sx),Math.round((inPanel.top-region.top)*sy),
-                                Math.round((inPanel.right-region.left)*sx),Math.round((inPanel.bottom-region.top)*sy));
+                            crop.set(Math.round((overlap.left-region.left)*sx),Math.round((overlap.top-region.top)*sy),
+                                Math.round((overlap.right-region.left)*sx),Math.round((overlap.bottom-region.top)*sy));
                             if(crop.intersect(0,0,source.getWidth(),source.getHeight())){
-                                int w=crop.width(),h=crop.height();
+                                int w=Math.max(1,Math.round(inPanel.width()*sx)),h=Math.max(1,Math.round(inPanel.height()*sy));
                                 if(sample==null||sample.getWidth()!=w||sample.getHeight()!=h)sample=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
-                                new Canvas(sample).drawBitmap(source,crop,new Rect(0,0,w,h),paint);
+                                Rect dest=new Rect(Math.round((overlap.left-inPanel.left)*sx),Math.round((overlap.top-inPanel.top)*sy),
+                                    Math.round((overlap.right-inPanel.left)*sx),Math.round((overlap.bottom-inPanel.top)*sy));
+                                Canvas sampleCanvas=new Canvas(sample);
+                                sampleCanvas.drawColor(0xff1b2028);
+                                sampleCanvas.drawBitmap(source,crop,dest,copyPaint);
                                 success=optics.draw(c,bounds,sample,radius,2.4f*d);
                             }
-                        }
-                    }
-                }
+                        }else reason("NAV_MAP_OVERLAP_TOO_SMALL nav="+inPanel.width()+"x"+inPanel.height()+" region="+region.width()+"x"+region.height());
+                    }else reason("NAV_MAP_BUFFER_UNAVAILABLE");
+                }else reason("NAV_HOME_PANEL_UNAVAILABLE");
             }
         }catch(RuntimeException|LinkageError e){if(!logged){logged=true;Log.w("MetropoleLiquid","NAV_GLASS_FALLBACK",e);}}
-        if(success&&!wasGlass)Log.i("MetropoleLiquid","NAV_GLASS_RENDERED");
+        if(success&&!wasGlass)reason("NAV_GLASS_RENDERED");
         if(!success&&wasGlass){optics.close();sample=null;}
         wasGlass=success;
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,0.65f*d));paint.setColor(0x665d7089);

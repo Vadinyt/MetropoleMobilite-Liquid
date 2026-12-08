@@ -19,7 +19,11 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private java.lang.ref.WeakReference<View> navConsumer=new java.lang.ref.WeakReference<>(null);
     Bitmap frontForNavigation(View nav){navConsumer=new java.lang.ref.WeakReference<>(nav);return attached&&target.isShown()&&target.hasWindowFocus()&&map.isShown()?front:null;}
     Rect frontRegion(){return new Rect(frontLocal);}
-    private void invalidateNav(){View nav=navConsumer.get();if(nav!=null&&nav.isShown())nav.invalidate();}
+    private void invalidateNav(){
+        View nav=navConsumer.get();
+        if(nav==null)nav=Entry.hostView(target.getRootView(),0x7f0a010b);
+        if(nav!=null&&nav.isShown())nav.invalidate();
+    }
     private boolean attached,inFlight,rendered;
     private int generation;
     private long lastSnapshot, requestStarted;

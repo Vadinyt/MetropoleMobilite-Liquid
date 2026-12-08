@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.7.0-alpha");MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.8.0-alpha");MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
@@ -163,7 +163,8 @@ public final class Entry implements IXposedHookLoadPackage {
         nav.setBackgroundTintList(null);nav.setBackground(surface);
         ColorStateList colors=new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{ACCENT,TEXT});
         observe(nav,()->{
-            if(nav.getBackground()!=surface){nav.setBackgroundTintList(null);nav.setBackground(surface);}
+            if(nav.getBackgroundTintList()!=null)nav.setBackgroundTintList(null);
+            if(nav.getBackground()!=surface)nav.setBackground(surface);
             if(!colors.equals(XposedHelpers.callMethod(nav,"getItemIconTintList")))XposedHelpers.callMethod(nav,"setItemIconTintList",colors);
             if(!colors.equals(XposedHelpers.callMethod(nav,"getItemTextColor")))XposedHelpers.callMethod(nav,"setItemTextColor",colors);
             Object selected=XposedHelpers.callMethod(nav,"getSelectedItemId");
@@ -225,7 +226,10 @@ public final class Entry implements IXposedHookLoadPackage {
         }
         switch(name){
             case "main_instant_system_activity":
-                // Only shared chrome; do not traverse ticket/account content.
+                // Root and fragment-host underlay, not the fragment contents.
+                root.setBackgroundColor(GRAPHITE);
+                View host=hostView(root,0x7f0a04a2);
+                if(host!=null)host.setBackgroundColor(GRAPHITE);
                 View nav=hostView(root,0x7f0a010b);
                 if(nav!=null&&nav.getClass().getName().endsWith("BottomNavigationView")){
                     styleNav(nav);
