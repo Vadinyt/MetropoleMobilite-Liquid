@@ -16,13 +16,13 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private final Rect crop=new Rect(),local=new Rect(),frontLocal=new Rect();
     private final Rect targetVisible=new Rect(),sourceVisible=new Rect();
     private Bitmap front,pending,textureBuffer;
-    private java.lang.ref.WeakReference<View> navConsumer=new java.lang.ref.WeakReference<>(null);
-    Bitmap frontForNavigation(View nav){navConsumer=new java.lang.ref.WeakReference<>(nav);return attached&&target.isShown()&&target.hasWindowFocus()&&map.isShown()?front:null;}
+    private final java.util.WeakHashMap<View,Boolean> consumers=new java.util.WeakHashMap<>();
+    Bitmap frontForNavigation(View nav){consumers.put(nav,Boolean.TRUE);return attached&&target.isShown()&&target.hasWindowFocus()&&map.isShown()?front:null;}
     Rect frontRegion(){return new Rect(frontLocal);}
     private void invalidateNav(){
-        View nav=navConsumer.get();
-        if(nav==null)nav=Entry.hostView(target.getRootView(),0x7f0a010b);
+        View nav=Entry.hostView(target.getRootView(),0x7f0a010b);
         if(nav!=null&&nav.isShown())nav.invalidate();
+        for(View consumer:consumers.keySet())if(consumer!=null&&consumer.isShown()&&consumer!=nav)consumer.invalidate();
     }
     private boolean attached,inFlight,rendered;
     private int generation;
@@ -137,7 +137,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         }
     }
     @Override public void onViewAttachedToWindow(View v){attached=true;generation++;main.removeCallbacks(tick);main.post(tick);}
-    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();navConsumer.clear();optics.close();}
+    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();consumers.clear();optics.close();}
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

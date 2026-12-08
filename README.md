@@ -31,3 +31,7 @@ Aucun changement des API, de la logique de paiement, de validation des titres ou
 ## Nouvelle approche : module LSPosed (v0.2.0-dev)
 
 Le développement privilégie désormais un module séparé, sans re-signature de l'application officielle. Voir [architecture, provenance GlassLayer et compilation](docs/LSPOSED.md). Version expérimentale, compilation et rendu à valider.
+
+## v0.9.0-alpha — finition expérimentale
+
+Module LSPosed indépendant, shader GlassLayer sous GPL-3.0. Les captures utilisateur v0.6/v0.7 confirment le flou de la carte et les journaux v0.6 confirment `GLASS_RENDERED`. La v0.9 étend le même fond aux raccourcis et à la recherche de l'accueil, ajoute une palette limitée aux composables du menu, et une animation native de sélection. Ces changements restent à vérifier sur appareil. Les écrans d'identification, paiement, titres et WebViews officielles ne sont pas modifiés. [Releases](https://github.com/Vadinyt/MetropoleMobilite-Liquid/releases) · [Détails](docs/LSPOSED.md).

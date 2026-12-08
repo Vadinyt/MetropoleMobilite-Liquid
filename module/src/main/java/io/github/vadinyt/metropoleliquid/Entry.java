@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.8.0-alpha");MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.9.0-alpha");MapSource.install(lp.classLoader);MenuPalette.install(ctx,lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
@@ -156,6 +156,26 @@ public final class Entry implements IXposedHookLoadPackage {
             for(int i=0;i<g.getChildCount();i++)navItems(g.getChildAt(i),selected);
         }
     }
+    private static View selectedNavItem(View v,int selected){
+        if(v.getId()==selected && (v.getClass().getName().endsWith("NavigationItemView")||v.getClass().getName().endsWith("NavigationBarItemView")))return v;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View hit=selectedNavItem(g.getChildAt(i),selected);if(hit!=null)return hit;}}
+        return null;
+    }
+    private static void animateNav(View nav,int selected){
+        Object previous=XposedHelpers.getAdditionalInstanceField(nav,"liquidSelected");
+        if(Integer.valueOf(selected).equals(previous))return;
+        XposedHelpers.setAdditionalInstanceField(nav,"liquidSelected",selected);
+        if(previous==null||!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+        if(previous instanceof Integer){
+            View old=selectedNavItem(nav,(Integer)previous);
+            if(old!=null){old.animate().cancel();old.setScaleX(1f);old.setScaleY(1f);}
+        }
+        View item=selectedNavItem(nav,selected);
+        if(item==null)return;
+        item.animate().cancel();item.setScaleX(.94f);item.setScaleY(.94f);
+        item.animate().scaleX(1f).scaleY(1f).setDuration(180)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+    }
     private static void styleNav(View nav){
         if(XposedHelpers.getAdditionalInstanceField(nav,"liquidNav")!=null)return;
         XposedHelpers.setAdditionalInstanceField(nav,"liquidNav",Boolean.TRUE);
@@ -168,7 +188,7 @@ public final class Entry implements IXposedHookLoadPackage {
             if(!colors.equals(XposedHelpers.callMethod(nav,"getItemIconTintList")))XposedHelpers.callMethod(nav,"setItemIconTintList",colors);
             if(!colors.equals(XposedHelpers.callMethod(nav,"getItemTextColor")))XposedHelpers.callMethod(nav,"setItemTextColor",colors);
             Object selected=XposedHelpers.callMethod(nav,"getSelectedItemId");
-            if(selected instanceof Integer)navItems(nav,(Integer)selected);
+            if(selected instanceof Integer){navItems(nav,(Integer)selected);animateNav(nav,(Integer)selected);}
         });
     }
     // Only neutral text on audited empty-state layouts. Preserve semantic route / warning colors.

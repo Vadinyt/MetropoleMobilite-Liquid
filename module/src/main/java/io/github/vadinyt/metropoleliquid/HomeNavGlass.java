@@ -10,6 +10,8 @@ import de.robv.android.xposed.XposedHelpers;
  * No additional capture and no access to the navigation destination's content. */
 final class HomeNavGlass extends Drawable {
     private final View nav;
+    private final boolean navigation;
+    private final String label;
     private final Optics optics=new Optics();
     private final Paint paint=new Paint(3), copyPaint=new Paint(3);
     private String previousReason="";
@@ -18,7 +20,8 @@ final class HomeNavGlass extends Drawable {
     private final int[] navOrigin=new int[2], sheetOrigin=new int[2];
     private Bitmap sample;
     private boolean wasGlass,logged;
-    HomeNavGlass(View nav){this.nav=nav;}
+    HomeNavGlass(View nav){this(nav,true,"NAV");}
+    HomeNavGlass(View nav,boolean navigation,String label){this.nav=nav;this.navigation=navigation;this.label=label;}
     @Override public void draw(Canvas c){
         Rect bounds=getBounds();
         float d=nav.getResources().getDisplayMetrics().density;
@@ -28,7 +31,7 @@ final class HomeNavGlass extends Drawable {
         boolean success=false;
         try{
             // nav_home is verified in the target APK's resource table.
-            if(nav.hasWindowFocus()&&Integer.valueOf(0x7f0a0530).equals(XposedHelpers.callMethod(nav,"getSelectedItemId"))){
+            if(nav.hasWindowFocus()&&(!navigation||Integer.valueOf(0x7f0a0530).equals(XposedHelpers.callMethod(nav,"getSelectedItemId")))){
                 View home=Entry.hostView(nav.getRootView(),0x7f0a06b4);
                 View panel=home==null?null:Entry.hostView(home,0x7f0a0112);
                 // The home sheet can be a sibling of the map fragment.
@@ -56,12 +59,12 @@ final class HomeNavGlass extends Drawable {
                                 sampleCanvas.drawBitmap(source,crop,dest,copyPaint);
                                 success=optics.draw(c,bounds,sample,radius,2.4f*d);
                             }
-                        }else reason("NAV_MAP_OVERLAP_TOO_SMALL nav="+inPanel.width()+"x"+inPanel.height()+" region="+region.width()+"x"+region.height());
-                    }else reason("NAV_MAP_BUFFER_UNAVAILABLE");
-                }else reason("NAV_HOME_PANEL_UNAVAILABLE");
+                        }else reason(label+"_MAP_OVERLAP_TOO_SMALL nav="+inPanel.width()+"x"+inPanel.height()+" region="+region.width()+"x"+region.height());
+                    }else reason(label+"_MAP_BUFFER_UNAVAILABLE");
+                }else reason(label+"_HOME_PANEL_UNAVAILABLE");
             }
         }catch(RuntimeException|LinkageError e){if(!logged){logged=true;Log.w("MetropoleLiquid","NAV_GLASS_FALLBACK",e);}}
-        if(success&&!wasGlass)reason("NAV_GLASS_RENDERED");
+        if(success&&!wasGlass)reason(label+"_GLASS_RENDERED");
         if(!success&&wasGlass){optics.close();sample=null;}
         wasGlass=success;
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,0.65f*d));paint.setColor(0x665d7089);

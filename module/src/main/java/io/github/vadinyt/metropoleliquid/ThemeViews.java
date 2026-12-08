@@ -92,9 +92,18 @@ final class ThemeViews {
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp*v.getResources().getDisplayMetrics().density);
         v.setBackgroundTintList(null);v.setBackground(d);v.setPadding(l,t,r,b);
     }
+    private static void glassSurface(View view,String label){
+        if(view==null||XposedHelpers.getAdditionalInstanceField(view,"liquidSecondary")!=null)return;
+        XposedHelpers.setAdditionalInstanceField(view,"liquidSecondary",Boolean.TRUE);
+        Drawable glass=new HomeNavGlass(view,false,label);
+        int l=view.getPaddingLeft(),t=view.getPaddingTop(),r=view.getPaddingRight(),b=view.getPaddingBottom();
+        view.setBackgroundTintList(null);view.setBackground(glass);view.setPadding(l,t,r,b);
+        Entry.observe(view,()->{if(view.getBackground()!=glass){view.setBackgroundTintList(null);view.setBackground(glass);view.setPadding(l,t,r,b);}});
+    }
     private static void button(View root,int id){
         View v=id(root,id);if(!(v instanceof Button))return;
-        Button b=(Button)v;b.setTextColor(TEXT);b.setBackgroundTintList(ColorStateList.valueOf(0xff70351f));
+        Button b=(Button)v;b.setTextColor(TEXT);b.setBackgroundTintList(ColorStateList.valueOf(0xff303641));
+        if(b.getClass().getName().endsWith("MaterialButton"))XposedHelpers.callMethod(b,"setCornerRadius",Math.round(16*b.getResources().getDisplayMetrics().density));
     }
     private static void search(View root){
         View v=id(root,0x7f0a06ec);if(v==null)return;
@@ -118,21 +127,35 @@ final class ThemeViews {
                     XposedHelpers.callMethod(search,"setCardBackgroundColor",CARD);
                     XposedHelpers.callMethod(search,"setRadius",18f*search.getResources().getDisplayMetrics().density);
                 }
+                if(search!=null&&search.getClass().getName().endsWith("MaterialCardView")){
+                    XposedHelpers.callMethod(search,"setCardBackgroundColor",Color.TRANSPARENT);
+                    View inner=id(search,0x7f0a0402);
+                    glassSurface(inner,"SEARCH");
+                    Entry.observe(search,()->materialCard(search,Color.TRANSPARENT,22));
+                }
                 surfaces(root,Color.TRANSPARENT,0x7f0a084b);
                 text(root,TEXT,0x7f0a084b);
                 break;
             case "home_bottom_sheet_item_unset_favorite":
             case "home_bottom_sheet_item_favorite":
-                                // The native adapter paints the grouped favorites card white.
-                text(root,0xff252830,0x7f0a0404,0x7f0a0406);
-                text(root,0xff535862,0x7f0a0405);
+                // Paint the actual row, not just its labels. Keep native click handling.
+                glassSurface(root,"FAVORITE");
+                text(root,TEXT,0x7f0a0404,0x7f0a0406);
+                text(root,MUTED,0x7f0a0405);
                 Entry.observe(root,()->{
-                    text(root,0xff252830,0x7f0a0404,0x7f0a0406);
-                    text(root,0xff535862,0x7f0a0405);
+                    text(root,TEXT,0x7f0a0404,0x7f0a0406);
+                    text(root,MUTED,0x7f0a0405);
                 });
                 button(root,0x7f0a0069);
                 View favoriteButton=id(root,0x7f0a0069);
-                if(favoriteButton instanceof Button)((Button)favoriteButton).setBackgroundTintList(ColorStateList.valueOf(0xff303641));
+                if(favoriteButton instanceof Button){
+                    Button b=(Button)favoriteButton;
+                    b.setBackgroundTintList(ColorStateList.valueOf(0xff303641));
+                    if(b.getClass().getName().endsWith("MaterialButton")){
+                        XposedHelpers.callMethod(b,"setCornerRadius",Math.round(16*root.getResources().getDisplayMetrics().density));
+                        XposedHelpers.callMethod(b,"setStrokeColor",ColorStateList.valueOf(0xff59616d));
+                    }
+                }
                 break;
             case "around_me_bottom_sheet_fragment":
                 rounded(root,BG,18);surfaces(root,BG,0x7f0a00a6);text(root,MUTED,0x7f0a00a5);
@@ -165,6 +188,15 @@ final class ThemeViews {
                     materialCard(id(root,0x7f0a06d6),CARD,24);
                     text(root,TEXT,0x7f0a0075);
                 });
+                View place=id(root,0x7f0a0075);
+                if(place instanceof TextView){((TextView)place).setTextColor(TEXT);((TextView)place).setHintTextColor(MUTED);}
+                for(int fab:new int[]{0x7f0a0045,0x7f0a004a,0x7f0a0043,0x7f0a0049}){
+                    View control=id(root,fab);
+                    if(control!=null&&control.getClass().getName().endsWith("FloatingActionButton")){
+                        control.setBackgroundTintList(ColorStateList.valueOf(CARD));
+                        if(control instanceof ImageView)((ImageView)control).setImageTintList(ColorStateList.valueOf(TEXT));
+                    }
+                }
                 View lookup=id(root,0x7f0a00c6);
                 if(lookup instanceof Button){
                     XposedHelpers.callMethod(lookup,"setIconTint",ColorStateList.valueOf(TEXT));
@@ -197,7 +229,7 @@ final class ThemeViews {
                 surface(root,BG);surfaces(root,BG,0x7f0a0376,0x7f0a06e4,0x7f0a0477,0x7f0a067c,0x7f0a0787);
                 search(root);text(root,TEXT,0x7f0a02d5);break;
             case "layout_stop_point_direction":
-                rounded(root,0xff70351f,12);text(root,TEXT,0x7f0a0425,0x7f0a07e1);
+                rounded(root,0xff303641,16);text(root,TEXT,0x7f0a0425,0x7f0a07e1);
                 surfaces(root,Color.TRANSPARENT,0x7f0a0140);break;
             case "schedules_timesheet_fragment":
                 surface(root,BG);surfaces(root,BG,0x7f0a0439,0x7f0a0370,0x7f0a06d0,0x7f0a07b1,0x7f0a07b0);
