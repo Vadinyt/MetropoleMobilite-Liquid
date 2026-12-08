@@ -55,6 +55,15 @@ final class DialogAndLoginTheme {
         }catch(Throwable e){Log.w(TAG,"LOCATION_DIALOG_STYLE_UNAVAILABLE",e);}
     }
 
+    // The string identifiers belong to the host application, not this module's R class.
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private static boolean matchesHostText(Resources res,TextView view,String name){
+        int id=res.getIdentifier(name,"string",Entry.PACKAGE);
+        return id!=0&&Entry.PACKAGE.equals(res.getResourcePackageName(id))
+            &&"string".equals(res.getResourceTypeName(id))
+            &&res.getText(id).toString().contentEquals(view.getText());
+    }
+
     private static boolean themeLocation(Dialog dialog){
         try{
             if(!dialog.isShowing()||!Entry.PACKAGE.equals(dialog.getContext().getPackageName()))return false;
@@ -64,10 +73,8 @@ final class DialogAndLoginTheme {
             View animation=host(decor,0x7f0a0094);
             if(!(title instanceof TextView)||!(message instanceof TextView)||animation==null)return false;
             Resources res=dialog.getContext().getResources();
-            if(!"main_request_location_permission_title".equals(res.getResourceEntryName(0x7f13060e))
-                    ||!"main_request_location_permission_message".equals(res.getResourceEntryName(0x7f13060d)))return false;
-            if(!res.getText(0x7f13060e).toString().contentEquals(((TextView)title).getText())
-                ||!res.getText(0x7f13060d).toString().contentEquals(((TextView)message).getText()))return false;
+            if(!matchesHostText(res,(TextView)title,"main_request_location_permission_title")
+                    ||!matchesHostText(res,(TextView)message,"main_request_location_permission_message"))return false;
             if(XposedHelpers.getAdditionalInstanceField(dialog,"liquidLocationStyle")!=null)return true;
             float density=decor.getResources().getDisplayMetrics().density;
             Drawable old=decor.getBackground();

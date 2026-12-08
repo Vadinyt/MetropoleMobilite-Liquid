@@ -16,6 +16,7 @@ import de.robv.android.xposed.*;
  * Retains the last good frame during window transitions; captures only with focus. */
 final class MapHeaderGlass implements View.OnAttachStateChangeListener {
     private static final int TEXT=0xfff5f5f7, MUTED=0xffc7cdd7;
+    private static final ColorStateList TRANSPARENT=ColorStateList.valueOf(Color.TRANSPARENT), WHITE=ColorStateList.valueOf(TEXT);
     private static final WeakHashMap<View,WeakReference<Part>> PARTS=new WeakHashMap<>();
     private final View root;
     private final ArrayList<Part> parts=new ArrayList<>();
@@ -61,6 +62,7 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
             if(backing!=null&&backing.getClass()==View.class)backing.setBackgroundColor(Color.TRANSPARENT);
         }
         for(Part part:controller.parts)part.prepare();
+        Entry.observe(root,()->{for(Part part:controller.parts)part.reconcile();});
         root.addOnAttachStateChangeListener(controller);
         if(root.isAttachedToWindow())controller.onViewAttachedToWindow(root);
         Log.i("MetropoleLiquid","MAP_HEADER_ATTACHED layout="+(home?"home":"proximity")+" parts="+controller.parts.size());
@@ -142,26 +144,32 @@ final class MapHeaderGlass implements View.OnAttachStateChangeListener {
         boolean logged,failed;
         Part(View view,boolean pill){this.view=view;this.pill=pill;}
         void prepare(){
+            if(pill)XposedHelpers.callMethod(view,"setStrokeColor",Color.TRANSPARENT);
+            reconcile();
+        }
+        void reconcile(){
             if(pill){
-                XposedHelpers.callMethod(view,"setCardBackgroundColor",Color.TRANSPARENT);
-                XposedHelpers.callMethod(view,"setStrokeColor",Color.TRANSPARENT);
+                Object color=XposedHelpers.callMethod(view,"getCardBackgroundColor");
+                if(!(color instanceof ColorStateList)||((ColorStateList)color).getDefaultColor()!=Color.TRANSPARENT)
+                    XposedHelpers.callMethod(view,"setCardBackgroundColor",Color.TRANSPARENT);
                 styleChildren(view);
             }else{
-                view.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-                if(view instanceof ImageView)((ImageView)view).setImageTintList(ColorStateList.valueOf(TEXT));
+                if(!TRANSPARENT.equals(view.getBackgroundTintList()))view.setBackgroundTintList(TRANSPARENT);
+                if(view instanceof ImageView&&!WHITE.equals(((ImageView)view).getImageTintList()))
+                    ((ImageView)view).setImageTintList(WHITE);
             }
         }
         private void styleChildren(View v){
             if(v instanceof TextView){
                 TextView text=(TextView)v;
                 if(text.getCurrentTextColor()!=TEXT)text.setTextColor(TEXT);
-                text.setHintTextColor(MUTED);
+                if(text.getCurrentHintTextColor()!=MUTED)text.setHintTextColor(MUTED);
                 if(v instanceof Button){
-                    v.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-                    if(v.getClass().getName().endsWith("MaterialButton"))
-                        XposedHelpers.callMethod(v,"setIconTint",ColorStateList.valueOf(TEXT));
+                    if(!TRANSPARENT.equals(v.getBackgroundTintList()))v.setBackgroundTintList(TRANSPARENT);
+                    if(v.getClass().getName().endsWith("MaterialButton")&&!WHITE.equals(XposedHelpers.callMethod(v,"getIconTint")))
+                        XposedHelpers.callMethod(v,"setIconTint",WHITE);
                 }
-            }else if(v instanceof ImageView)((ImageView)v).setImageTintList(ColorStateList.valueOf(TEXT));
+            }else if(v instanceof ImageView&&!WHITE.equals(((ImageView)v).getImageTintList()))((ImageView)v).setImageTintList(WHITE);
             if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)styleChildren(g.getChildAt(i));}
         }
         void update(TextureView source,Bitmap raw,int[] sourceOrigin){
