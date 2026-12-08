@@ -165,7 +165,7 @@ final class ThemeViews {
                     android.view.ViewParent ancestor=root.getParent();
                     while(ancestor instanceof View){
                         View container=(View)ancestor;
-                        if(container.getId()==0x7f0a00a1 && id(container,0x7f0a00a1)==container
+                        if(id(container,0x7f0a00a1)==container
                             &&container.getClass().getName().endsWith("MaterialCardView")){
                             Object current=XposedHelpers.callMethod(container,"getCardBackgroundColor");
                             if(!(current instanceof ColorStateList)||((ColorStateList)current).getDefaultColor()!=BG)
