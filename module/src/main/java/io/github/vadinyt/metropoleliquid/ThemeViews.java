@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.vadinyt.metropoleliquid;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import java.util.Set;
+import de.robv.android.xposed.XposedHelpers;
+
+/** Layout-specific native presentation changes only. Never traverse a WebView. */
+final class ThemeViews {
+    private static final int BG=0xff101218,CARD=0xff20242c,TEXT=0xfff5f5f7,MUTED=0xffb9c0cb,ACCENT=0xffff9258;
+    private static final Set<String> NAMES=Set.of(
+        "home_bottom_sheet_fragment","home_bottom_sheet_item_unset_favorite","home_bottom_sheet_item_favorite",
+        "line_stop_points_direction_fragment","line_stops_fragment","schedules_timesheet_fragment","timesheet_item_view",
+        "timesheet_schedules_columns_legend_item_view","layout_stop_point_direction","nextdepartures_fragment",
+        "next_departures_direction_section_item","next_departures_direction_time_item","next_departures_timesboard_item_v2",
+        "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
+        "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
+        "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
+        "favorite_no_favorite_layout");
+    static boolean supports(String name){return NAMES.contains(name);}
+    private static View id(View v,int id){return Entry.hostView(v,id);}
+    private static void surface(View v,int color){
+        if(v==null)return;
+        v.setBackgroundTintList(null);
+        Drawable old=v.getBackground();
+        if(!(old instanceof ColorDrawable)||((ColorDrawable)old).getColor()!=color)v.setBackgroundColor(color);
+    }
+    private static void surfaces(View root,int color,int... ids){for(int n:ids)surface(id(root,n),color);}
+    private static void text(View root,int color,int... ids){
+        for(int n:ids){View v=id(root,n);if(v instanceof TextView){TextView t=(TextView)v;if(t.getCurrentTextColor()!=color)t.setTextColor(color);}}
+    }
+    private static boolean neutralDark(int color){int r=Color.red(color),g=Color.green(color),b=Color.blue(color);
+        return Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<28&&Math.max(r,Math.max(g,b))<170;}
+    private static void readable(View v){
+        if(v instanceof android.webkit.WebView)return;
+        if(v instanceof TextView&&!(v instanceof Button)){
+            TextView t=(TextView)v;if(neutralDark(t.getCurrentTextColor()))t.setTextColor(TEXT);
+        }
+        if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)readable(group.getChildAt(i));}
+    }
+    private static void neutralSurface(View v){
+        if(v==null||v instanceof android.webkit.WebView)return;
+        Drawable bg=v.getBackground();
+        if(bg instanceof ColorDrawable){
+            int c=((ColorDrawable)bg).getColor();
+            if(Color.alpha(c)>240&&Color.red(c)>220&&Color.green(c)>220&&Color.blue(c)>220)surface(v,CARD);
+        }
+        if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)neutralSurface(group.getChildAt(i));}
+    }
+    private static void rounded(View v,int color,float dp){
+        if(v==null)return;
+        int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp*v.getResources().getDisplayMetrics().density);
+        v.setBackgroundTintList(null);v.setBackground(d);v.setPadding(l,t,r,b);
+    }
+    private static void button(View root,int id){
+        View v=id(root,id);if(!(v instanceof Button))return;
+        Button b=(Button)v;b.setTextColor(TEXT);b.setBackgroundTintList(ColorStateList.valueOf(0xff70351f));
+    }
+    private static void search(View root){
+        View v=id(root,0x7f0a06ec);if(v==null)return;
+        rounded(v,CARD,14);readable(v);
+        if(v instanceof ViewGroup)searchHints(v);
+    }
+    private static void searchHints(View v){
+        if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(TEXT);e.setHintTextColor(MUTED);}
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)searchHints(g.getChildAt(i));}
+    }
+    static void apply(String name,View root){
+        if(!supports(name))return;
+        switch(name){
+            case "home_bottom_sheet_fragment":
+                // Transparent original underlay; leave the active MapGlass drawable intact.
+                surfaces(root,Color.TRANSPARENT,0x7f0a0110,0x7f0a010f);
+                View search=id(root,0x7f0a034d);
+                if(search!=null&&search.getClass().getName().endsWith("MaterialCardView")){
+                    XposedHelpers.callMethod(search,"setCardBackgroundColor",CARD);
+                    XposedHelpers.callMethod(search,"setRadius",18f*search.getResources().getDisplayMetrics().density);
+                }
+                surfaces(root,Color.TRANSPARENT,0x7f0a084b);
+                text(root,TEXT,0x7f0a084b);
+                break;
+            case "home_bottom_sheet_item_unset_favorite":
+            case "home_bottom_sheet_item_favorite":
+                rounded(root,CARD,12);text(root,TEXT,0x7f0a0404,0x7f0a0406);text(root,MUTED,0x7f0a0405);
+                button(root,0x7f0a0069);break;
+            case "line_stop_points_direction_fragment":
+            case "line_stops_fragment":
+                surface(root,BG);surfaces(root,BG,0x7f0a0376,0x7f0a06e4,0x7f0a0477,0x7f0a067c,0x7f0a0787);
+                search(root);text(root,TEXT,0x7f0a02d5);break;
+            case "layout_stop_point_direction":
+                rounded(root,0xff70351f,12);text(root,TEXT,0x7f0a0425,0x7f0a07e1);
+                surfaces(root,Color.TRANSPARENT,0x7f0a0140);break;
+            case "schedules_timesheet_fragment":
+                surface(root,BG);surfaces(root,BG,0x7f0a0439,0x7f0a0370,0x7f0a06d0,0x7f0a07b1,0x7f0a07b0);
+                rounded(id(root,0x7f0a0242),CARD,12);text(root,TEXT,0x7f0a0257,0x7f0a0240,0x7f0a0217,0x7f0a030b,0x7f0a02d7);
+                Entry.observe(root,()->{View table=id(root,0x7f0a06d0);neutralSurface(table);if(table!=null)readable(table);});
+                break;
+            case "timesheet_item_view":
+                surface(root,CARD);text(root,ACCENT,0x7f0a030a);
+                Entry.observe(root,()->{neutralSurface(root);readable(root);});break;
+            case "timesheet_schedules_columns_legend_item_view":
+                surface(root,BG);readable(root);break;
+            case "nextdepartures_fragment":
+                surface(root,BG);surfaces(root,BG,0x7f0a01ee,0x7f0a0475,0x7f0a067c,0x7f0a0694);button(root,0x7f0a008a);
+                text(root,TEXT,0x7f0a0607);break;
+            case "next_departures_direction_section_item":
+                surface(root,BG);text(root,TEXT,0x7f0a056f);break;
+            case "next_departures_direction_time_item":
+                if(root.getClass().getName().endsWith("CardView"))XposedHelpers.callMethod(root,"setCardBackgroundColor",CARD);
+                text(root,TEXT,0x7f0a0259,0x7f0a0245);
+                Entry.observe(root,()->readable(root));break;
+            case "next_departures_timesboard_item_v2":
+                surface(root,CARD);Entry.observe(root,()->readable(root));break;
+            case "disruptions_boards_fragment":
+                // Keep Compose segmented control and its label native; darken only the list.
+                surfaces(root,BG,0x7f0a067c,0x7f0a0676);break;
+            case "disruptions_states_subnetwork_section_item":
+                surface(root,BG);text(root,TEXT,0x7f0a07fa,0x7f0a07fb);break;
+            case "disruption_detail_fragment":
+                // Preserve native alert content and its WebView; only outer gutter.
+                surface(root,BG);
+                if(root instanceof ViewGroup&&((ViewGroup)root).getChildCount()>0)surface(((ViewGroup)root).getChildAt(0),BG);
+                break;
+            case "line_disruptions_v2_fragment":
+                surface(root,BG);surfaces(root,BG,0x7f0a01ee,0x7f0a067c,0x7f0a0678);text(root,TEXT,0x7f0a058d);break;
+            case "settings_fragment":
+                surface(root,BG);surfaces(root,BG,0x7f0a0676);break;
+            case "settings_item_header":
+                surface(root,BG);text(root,MUTED,0x7f0a084b);break;
+            case "favorite_next_departures_no_favorites_layout":
+            case "favorite_no_favorite_layout":
+                surface(root,BG);readable(root);break;
+            default:
+                if(name.startsWith("settings_item_")){
+                    rounded(root,CARD,10);text(root,TEXT,0x7f0a084b);text(root,MUTED,0x7f0a08ea);
+                }
+        }
+    }
+}

@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
@@ -45,7 +45,7 @@ public final class Entry implements IXposedHookLoadPackage {
                 try{
                     LayoutInflater i=(LayoutInflater)p.thisObject;
                     String name=i.getContext().getResources().getResourceEntryName((Integer)p.args[0]);
-                    if(!ROWS.contains(name)&&!PAGES.contains(name)&&!Set.of("main_instant_system_activity","home_fragment","home_bottom_sheet_fragment","home_search_bar","line_detail_tab_activity","disruptions_v2_activity","nextdeparturesmap_activity","toolbar_background_layout","home_bottom_sheet_item_header").contains(name))return;
+                    if(!ThemeViews.supports(name)&&!ROWS.contains(name)&&!PAGES.contains(name)&&!Set.of("main_instant_system_activity","home_fragment","home_bottom_sheet_fragment","home_search_bar","line_detail_tab_activity","disruptions_v2_activity","nextdeparturesmap_activity","toolbar_background_layout","home_bottom_sheet_item_header").contains(name))return;
                     View v=(View)p.getResult();
                     ViewGroup parent=(ViewGroup)p.args[1];
                     if(Boolean.TRUE.equals(p.args[2])&&parent!=null){
@@ -55,6 +55,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     }
                     if(v==null)return;
                     apply(name,v);
+                    ThemeViews.apply(name,v);
                 }catch(Throwable e){XposedBridge.log("MetropoleLiquid: layout fallback "+e);}
             }
         });
@@ -87,7 +88,7 @@ public final class Entry implements IXposedHookLoadPackage {
     // Host resource IDs are not part of this module's generated R class.
     // Validate them using the host's runtime Resources before looking up the view.
     @android.annotation.SuppressLint("ResourceType")
-    private static View hostView(View root,int id){
+    static View hostView(View root,int id){
         if(root==null)return null;
         try{
             android.content.res.Resources resources=root.getResources();
@@ -119,7 +120,7 @@ public final class Entry implements IXposedHookLoadPackage {
                 c.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
         });
     }
-    private static void observe(View v,Runnable action){
+    static void observe(View v,Runnable action){
         ViewTreeObserver.OnPreDrawListener listener=()->{
             if(v.isShown())try{action.run();}catch(RuntimeException ignored){}
             return true;
