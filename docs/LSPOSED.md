@@ -12,3 +12,7 @@ Diagnostics : filtrer logcat sur MetropoleLiquid ; MAP_BACKDROP_READY indique un
 ## v0.9.0-alpha
 
 Menu Compose : getters graphiques InstantColors/Colors limités aux piles d'appel du menu, en excluant les en-têtes et cartes utilisateur. Aucun état de compte modifié. La zone claire du logo est conservée. Les surfaces de recherche et favoris de l'accueil échantillonnent le buffer de carte déjà existant, sans nouvelle capture. La navigation applique une courte animation de sélection uniquement lorsque les animations Android sont activées. Diagnostics : `MENU_COMPOSE_PALETTE_ACTIVE`, `SEARCH_GLASS_RENDERED`, `FAVORITE_GLASS_RENDERED`, `NAV_GLASS_RENDERED`. Les alertes WebView restent officielles. Aucun test visuel v0.9 réalisé.
+
+## v0.10.0-alpha
+
+La boîte de dialogue de localisation est identifiée par son layout animé et ses deux ressources de texte exactes. Seuls son fond, ses contours et les couleurs du texte et des boutons sont modifiés ; aucune autorisation n'est accordée ou refusée par le module. La connexion utilise les vues originales et l'API Android WebView `setAlgorithmicDarkeningAllowed(true)` sur les layouts dédiés. Selon le thème hôte et les styles du site officiel, la page peut rester claire. Aucune injection JavaScript, lecture des champs, modification des liens, clients WebView ou flux FranceConnect. Diagnostics : `LOCATION_DIALOG_STYLED`, `AUTH_NATIVE_THEME`, `AUTH_WEB_DARK_ALLOWED`. Test sur appareil requis.

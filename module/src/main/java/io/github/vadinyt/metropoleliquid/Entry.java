@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.9.0-alpha");MapSource.install(lp.classLoader);MenuPalette.install(ctx,lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.10.0-alpha");MapSource.install(lp.classLoader);MenuPalette.install(ctx,lp.classLoader);DialogAndLoginTheme.install();install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
@@ -45,7 +45,7 @@ public final class Entry implements IXposedHookLoadPackage {
                 try{
                     LayoutInflater i=(LayoutInflater)p.thisObject;
                     String name=i.getContext().getResources().getResourceEntryName((Integer)p.args[0]);
-                    if(!ThemeViews.supports(name)&&!ROWS.contains(name)&&!PAGES.contains(name)&&!Set.of("main_instant_system_activity","home_fragment","home_bottom_sheet_fragment","home_search_bar","line_detail_tab_activity","disruptions_v2_activity","nextdeparturesmap_activity","toolbar_background_layout","home_bottom_sheet_item_header").contains(name))return;
+                    if(!DialogAndLoginTheme.supports(name)&&!ThemeViews.supports(name)&&!ROWS.contains(name)&&!PAGES.contains(name)&&!Set.of("main_instant_system_activity","home_fragment","home_bottom_sheet_fragment","home_search_bar","line_detail_tab_activity","disruptions_v2_activity","nextdeparturesmap_activity","toolbar_background_layout","home_bottom_sheet_item_header").contains(name))return;
                     View v=(View)p.getResult();
                     ViewGroup parent=(ViewGroup)p.args[1];
                     if(Boolean.TRUE.equals(p.args[2])&&parent!=null){
@@ -56,6 +56,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(v==null)return;
                     apply(name,v);
                     ThemeViews.apply(name,v);
+                    DialogAndLoginTheme.apply(name,v);
                 }catch(Throwable e){XposedBridge.log("MetropoleLiquid: layout fallback "+e);}
             }
         });
