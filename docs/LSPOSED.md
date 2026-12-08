@@ -20,3 +20,7 @@ La boîte de dialogue de localisation est identifiée par son layout animé et s
 ## v0.11.0-alpha
 
 Les layouts `home_search_bar` et `proximity_v2_search_bar` reçoivent un fond optique par commande, à partir d'une capture TextureView commune à la barre (10 Hz maximum). Le moteur ne capture que la carte dans son conteneur natif. Les actions et les icônes restent natives. En cas de perte de focus, la capture est suspendue et la dernière image est conservée jusqu'au retour du focus ou au détachement. Le détachement annule les tâches et retire les écouteurs. Diagnostics : `MAP_HEADER_TEXTURE_READY`, `MAP_SEARCH_GLASS_RENDERED`, `MAP_CONTROL_GLASS_RENDERED`, `MAP_CAPTURE_PAUSED_FRAME_RETAINED`, `MAP_CAPTURE_RESUMED`. Test réel requis, notamment transitions lanceur/récents et contraste.
+
+## v0.12.0-alpha
+
+La navigation et les surfaces secondaires utilisent la texture complète déjà acquise par le panneau principal lorsque disponible, avec coordonnées écran converties en coordonnées locales. Le repli du panneau n'entraîne donc plus mécaniquement une perte de zone échantillonnable. Le repli hors carte reste opaque volontairement. `TicketEmptyTheme` limite le thème à MTicketError lorsque les deux identifiants de message correspondent exactement à l'écran non connecté. Seuls le modifier de fond et les couleurs des deux textes sont personnalisés ; le bouton et toutes ses actions restent d'origine. Le test réel de cet écran est nécessaire. Le thème des pages WebView d'identification reste soumis au thème hôte clair ; aucune injection ni modification de connexion.

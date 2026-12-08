@@ -59,7 +59,7 @@ final class HomeNavGlass extends Drawable {
                                 sampleCanvas.drawBitmap(source,crop,dest,copyPaint);
                                 success=optics.draw(c,bounds,sample,radius,2.4f*d);
                             }
-                        }else reason(label+"_MAP_OVERLAP_TOO_SMALL nav="+inPanel.width()+"x"+inPanel.height()+" region="+region.width()+"x"+region.height());
+                        }else reason(label+"_MAP_OVERLAP_TOO_SMALL");
                     }else reason(label+"_MAP_BUFFER_UNAVAILABLE");
                 }else reason(label+"_HOME_PANEL_UNAVAILABLE");
             }

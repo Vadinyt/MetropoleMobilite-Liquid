@@ -16,9 +16,22 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private final Rect crop=new Rect(),local=new Rect(),frontLocal=new Rect();
     private final Rect targetVisible=new Rect(),sourceVisible=new Rect();
     private Bitmap front,pending,textureBuffer;
+    private final Rect textureScreen=new Rect();
+    private final int[] textureOrigin=new int[2],panelOrigin=new int[2];
+    private boolean textureReady;
     private final java.util.WeakHashMap<View,Boolean> consumers=new java.util.WeakHashMap<>();
-    Bitmap frontForNavigation(View nav){consumers.put(nav,Boolean.TRUE);return attached&&target.isShown()&&map.isShown()?front:null;}
-    Rect frontRegion(){return new Rect(frontLocal);}
+    Bitmap frontForNavigation(View nav){
+        consumers.put(nav,Boolean.TRUE);
+        if(!attached||!target.isShown()||!map.isShown())return null;
+        return textureReady?textureBuffer:front;
+    }
+    Rect frontRegion(){
+        if(!textureReady)return new Rect(frontLocal);
+        target.getLocationOnScreen(panelOrigin);
+        Rect region=new Rect(textureScreen);
+        region.offset(-panelOrigin[0],-panelOrigin[1]);
+        return region;
+    }
     private void invalidateNav(){
         View nav=Entry.hostView(target.getRootView(),0x7f0a010b);
         if(nav!=null&&nav.isShown())nav.invalidate();
@@ -94,13 +107,21 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         }
         try{
             TextureView texture=(TextureView)find(map,TextureView.class);
-            if(texture!=null&&texture.isAvailable()&&texture.isShown()&&geometry(texture)){
+            if(texture!=null&&texture.isAvailable()&&texture.isShown()){
                 int tw=Math.max(1,Math.min(720,texture.getWidth()/2)),th=Math.max(1,Math.min(1280,texture.getHeight()/2));
                 if(textureBuffer==null||textureBuffer.getWidth()!=tw||textureBuffer.getHeight()!=th)
                     textureBuffer=Bitmap.createBitmap(tw,th,Bitmap.Config.ARGB_8888);
                 Bitmap raw=texture.getBitmap(textureBuffer);
-                if(raw!=null){image(texture,raw,"TEXTURE");return;}
+                if(raw!=null){
+                    texture.getLocationOnScreen(textureOrigin);
+                    textureScreen.set(textureOrigin[0],textureOrigin[1],textureOrigin[0]+texture.getWidth(),textureOrigin[1]+texture.getHeight());
+                    textureReady=true;
+                    image(texture,raw,"TEXTURE");
+                    // Secondary surfaces use the full texture even when the sheet has no overlap.
+                    invalidateNav();return;
+                }
             }
+            textureReady=false;
             SurfaceView sv=(SurfaceView)find(map,SurfaceView.class);
             if(sv!=null&&sv.isShown()&&sv.getHolder().getSurface().isValid()&&geometry(sv)){
                 Rect surface=sv.getHolder().getSurfaceFrame();
@@ -145,7 +166,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         }
     }
     @Override public void onViewAttachedToWindow(View v){attached=true;generation++;focusObserver=v.getViewTreeObserver();focusObserver.addOnWindowFocusChangeListener(focusListener);onFocus(v.hasWindowFocus());}
-    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);if(focusObserver!=null&&focusObserver.isAlive())focusObserver.removeOnWindowFocusChangeListener(focusListener);focusObserver=null;front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();consumers.clear();optics.close();}
+    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);if(focusObserver!=null&&focusObserver.isAlive())focusObserver.removeOnWindowFocusChangeListener(focusListener);focusObserver=null;front=null;pending=null;textureBuffer=null;textureReady=false;textureScreen.setEmpty();frontLocal.setEmpty();invalidateNav();consumers.clear();optics.close();}
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

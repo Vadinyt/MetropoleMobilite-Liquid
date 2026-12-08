@@ -2,7 +2,7 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
  namespace 'io.github.vadinyt.metropoleliquid'
  compileSdk 35
- defaultConfig { applicationId 'io.github.vadinyt.metropoleliquid'; minSdk 33; targetSdk 35; versionCode 11; versionName '0.11.0-alpha' }
+ defaultConfig { applicationId 'io.github.vadinyt.metropoleliquid'; minSdk 33; targetSdk 35; versionCode 12; versionName '0.12.0-alpha' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { compileOnly 'de.robv.android.xposed:api:82' }
