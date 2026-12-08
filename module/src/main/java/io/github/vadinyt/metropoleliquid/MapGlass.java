@@ -17,7 +17,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private final Rect targetVisible=new Rect(),sourceVisible=new Rect();
     private Bitmap front,pending,textureBuffer;
     private final java.util.WeakHashMap<View,Boolean> consumers=new java.util.WeakHashMap<>();
-    Bitmap frontForNavigation(View nav){consumers.put(nav,Boolean.TRUE);return attached&&target.isShown()&&target.hasWindowFocus()&&map.isShown()?front:null;}
+    Bitmap frontForNavigation(View nav){consumers.put(nav,Boolean.TRUE);return attached&&target.isShown()&&map.isShown()?front:null;}
     Rect frontRegion(){return new Rect(frontLocal);}
     private void invalidateNav(){
         View nav=Entry.hostView(target.getRootView(),0x7f0a010b);
@@ -29,6 +29,14 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private long lastSnapshot, requestStarted;
     private String previousReason="";
     private final Runnable tick=this::capture;
+    private ViewTreeObserver focusObserver;
+    private final ViewTreeObserver.OnWindowFocusChangeListener focusListener=this::onFocus;
+    private void onFocus(boolean focused){
+        main.removeCallbacks(tick);
+        if(!attached)return;
+        if(focused){main.post(tick);Log.i("MetropoleLiquid","MAP_CAPTURE_RESUMED");}
+        else{generation++;inFlight=false;pending=null;Log.i("MetropoleLiquid","MAP_CAPTURE_PAUSED_FRAME_RETAINED");}
+    }
     MapGlass(View target,View map){
         this.target=target;this.map=map;target.addOnAttachStateChangeListener(this);
         if(target.isAttachedToWindow())onViewAttachedToWindow(target);
@@ -76,10 +84,10 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         publish(dest,kind);
     }
     private void capture(){
-        if(!attached)return;
+        if(!attached||!target.hasWindowFocus())return;
         main.postDelayed(tick,67);
         if(target.getBackground()!=this){reason("MAP_BACKGROUND_REPLACED");onViewDetachedFromWindow(target);target.removeOnAttachStateChangeListener(this);return;}
-        if(!target.isShown()||target.getWindowVisibility()!=View.VISIBLE||!target.hasWindowFocus()){clear();return;}
+        if(!target.isShown()||target.getWindowVisibility()!=View.VISIBLE)return;
         if(inFlight){
             if(SystemClock.uptimeMillis()-requestStarted>3000){generation++;inFlight=false;pending=null;reason("MAP_CAPTURE_TIMEOUT");clear();}
             else return;
@@ -136,8 +144,8 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
             }
         }
     }
-    @Override public void onViewAttachedToWindow(View v){attached=true;generation++;main.removeCallbacks(tick);main.post(tick);}
-    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();consumers.clear();optics.close();}
+    @Override public void onViewAttachedToWindow(View v){attached=true;generation++;focusObserver=v.getViewTreeObserver();focusObserver.addOnWindowFocusChangeListener(focusListener);onFocus(v.hasWindowFocus());}
+    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);if(focusObserver!=null&&focusObserver.isAlive())focusObserver.removeOnWindowFocusChangeListener(focusListener);focusObserver=null;front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();consumers.clear();optics.close();}
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

@@ -16,3 +16,7 @@ Menu Compose : getters graphiques InstantColors/Colors limités aux piles d'appe
 ## v0.10.0-alpha
 
 La boîte de dialogue de localisation est identifiée par son layout animé et ses deux ressources de texte exactes. Seuls son fond, ses contours et les couleurs du texte et des boutons sont modifiés ; aucune autorisation n'est accordée ou refusée par le module. La connexion utilise les vues originales et l'API Android WebView `setAlgorithmicDarkeningAllowed(true)` sur les layouts dédiés. Selon le thème hôte et les styles du site officiel, la page peut rester claire. Aucune injection JavaScript, lecture des champs, modification des liens, clients WebView ou flux FranceConnect. Diagnostics : `LOCATION_DIALOG_STYLED`, `AUTH_NATIVE_THEME`, `AUTH_WEB_DARK_ALLOWED`. Test sur appareil requis.
+
+## v0.11.0-alpha
+
+Les layouts `home_search_bar` et `proximity_v2_search_bar` reçoivent un fond optique par commande, à partir d'une capture TextureView commune à la barre (10 Hz maximum). Le moteur ne capture que la carte dans son conteneur natif. Les actions et les icônes restent natives. En cas de perte de focus, la capture est suspendue et la dernière image est conservée jusqu'au retour du focus ou au détachement. Le détachement annule les tâches et retire les écouteurs. Diagnostics : `MAP_HEADER_TEXTURE_READY`, `MAP_SEARCH_GLASS_RENDERED`, `MAP_CONTROL_GLASS_RENDERED`, `MAP_CAPTURE_PAUSED_FRAME_RETAINED`, `MAP_CAPTURE_RESUMED`. Test réel requis, notamment transitions lanceur/récents et contraste.

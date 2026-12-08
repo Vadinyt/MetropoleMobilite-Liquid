@@ -182,26 +182,7 @@ final class ThemeViews {
                     text(root,MUTED,0x7f0a0239,0x7f0a0279);
                 });break;
             case "proximity_v2_search_bar":
-                materialCard(id(root,0x7f0a06d6),CARD,24);
-                text(root,TEXT,0x7f0a0075);
-                Entry.observe(root,()->{
-                    materialCard(id(root,0x7f0a06d6),CARD,24);
-                    text(root,TEXT,0x7f0a0075);
-                });
-                View place=id(root,0x7f0a0075);
-                if(place instanceof TextView){((TextView)place).setTextColor(TEXT);((TextView)place).setHintTextColor(MUTED);}
-                for(int fab:new int[]{0x7f0a0045,0x7f0a004a,0x7f0a0043,0x7f0a0049}){
-                    View control=id(root,fab);
-                    if(control!=null&&control.getClass().getName().endsWith("FloatingActionButton")){
-                        control.setBackgroundTintList(ColorStateList.valueOf(CARD));
-                        if(control instanceof ImageView)((ImageView)control).setImageTintList(ColorStateList.valueOf(TEXT));
-                    }
-                }
-                View lookup=id(root,0x7f0a00c6);
-                if(lookup instanceof Button){
-                    XposedHelpers.callMethod(lookup,"setIconTint",ColorStateList.valueOf(TEXT));
-                    ((Button)lookup).setBackgroundTintList(ColorStateList.valueOf(CARD));
-                }
+                MapHeaderGlass.attach(root,false);
                 break;
             case "search_activity":
                 surface(root,BG);surfaces(root,BG,0x7f0a06d5,0x7f0a06d8,0x7f0a06dd,0x7f0a02d0);

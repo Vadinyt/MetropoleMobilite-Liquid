@@ -31,7 +31,7 @@ final class HomeNavGlass extends Drawable {
         boolean success=false;
         try{
             // nav_home is verified in the target APK's resource table.
-            if(nav.hasWindowFocus()&&(!navigation||Integer.valueOf(0x7f0a0530).equals(XposedHelpers.callMethod(nav,"getSelectedItemId")))){
+            if(!navigation||Integer.valueOf(0x7f0a0530).equals(XposedHelpers.callMethod(nav,"getSelectedItemId"))){
                 View home=Entry.hostView(nav.getRootView(),0x7f0a06b4);
                 View panel=home==null?null:Entry.hostView(home,0x7f0a0112);
                 // The home sheet can be a sibling of the map fragment.
