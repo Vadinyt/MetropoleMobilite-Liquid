@@ -12,12 +12,13 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private final Optics optics=new Optics();
     private final Paint solid=new Paint(3), copyPaint=new Paint(3);
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final int[] a=new int[2], b=new int[2];
-    private final Rect crop=new Rect();
+    private final Point targetOrigin=new Point(),sourceOrigin=new Point();
+    private final Rect crop=new Rect(),local=new Rect(),frontLocal=new Rect();
+    private final Rect targetVisible=new Rect(),sourceVisible=new Rect();
     private Bitmap front,pending;
     private boolean attached,inFlight,rendered;
     private int generation;
-    private long lastSnapshot;
+    private long lastSnapshot, requestStarted;
     private String previousReason="";
     private final Runnable tick=this::capture;
     MapGlass(View target,View map){
@@ -32,17 +33,22 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         return null;
     }
     private boolean geometry(View source){
-        target.getLocationOnScreen(a);source.getLocationOnScreen(b);
-        int w=target.getWidth(),h=target.getHeight();
-        if(w<=0||h<=0||source.getWidth()<=0||source.getHeight()<=0)return false;
-        crop.set(a[0]-b[0],a[1]-b[1],a[0]-b[0]+w,a[1]-b[1]+h);
-        if(crop.left<0||crop.top<0||crop.right>source.getWidth()||crop.bottom>source.getHeight()){
-            reason("MAP_CROP_OUTSIDE_SURFACE target="+w+"x"+h+" source="+source.getWidth()+"x"+source.getHeight());clear();return false;
+        if(!target.getGlobalVisibleRect(targetVisible,targetOrigin)
+                || !source.getGlobalVisibleRect(sourceVisible,sourceOrigin)){
+            clear();return false;
         }
-        return true;
+        Rect intersection=new Rect(targetVisible);
+        if(!intersection.intersect(sourceVisible)){
+            reason("MAP_NO_VISIBLE_OVERLAP");clear();return false;
+        }
+        crop.set(intersection);crop.offset(-sourceOrigin.x,-sourceOrigin.y);
+        if(!crop.intersect(0,0,source.getWidth(),source.getHeight())){clear();return false;}
+        local.set(crop);local.offset(sourceOrigin.x-targetOrigin.x,sourceOrigin.y-targetOrigin.y);
+        if(front!=null&&!frontLocal.equals(local))clear();
+        return !local.isEmpty();
     }
     private Bitmap buffer(){
-        int w=Math.max(1,Math.min(720,target.getWidth()/2)),h=Math.max(1,Math.min(720,target.getHeight()/2));
+        int w=Math.max(1,Math.min(720,local.width()/2)),h=Math.max(1,Math.min(720,local.height()/2));
         if(pending==null||pending.getWidth()!=w||pending.getHeight()!=h)pending=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         return pending;
     }
@@ -52,7 +58,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
                 Math.min(bitmap.getWidth(),Math.round(crop.right*sx)),Math.min(bitmap.getHeight(),Math.round(crop.bottom*sy)));
     }
     private void publish(Bitmap dest,String kind){
-        Bitmap old=front;front=dest;pending=old;invalidateSelf();reason("MAP_BACKDROP_READY_"+kind);
+        Bitmap old=front;front=dest;pending=old;frontLocal.set(local);invalidateSelf();reason("MAP_BACKDROP_READY_"+kind);
     }
     private boolean valid(int epoch){return attached&&epoch==generation&&target.hasWindowFocus()&&target.isShown();}
     private void image(View source,Bitmap bitmap,String kind){
@@ -66,7 +72,10 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         main.postDelayed(tick,67);
         if(target.getBackground()!=this){reason("MAP_BACKGROUND_REPLACED");onViewDetachedFromWindow(target);target.removeOnAttachStateChangeListener(this);return;}
         if(!target.isShown()||target.getWindowVisibility()!=View.VISIBLE||!target.hasWindowFocus()){clear();return;}
-        if(inFlight)return;
+        if(inFlight){
+            if(SystemClock.uptimeMillis()-requestStarted>3000){generation++;inFlight=false;reason("MAP_CAPTURE_TIMEOUT");clear();}
+            else return;
+        }
         try{
             TextureView texture=(TextureView)find(map,TextureView.class);
             if(texture!=null&&texture.isAvailable()&&texture.isShown()&&geometry(texture)){
@@ -79,9 +88,10 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
                 if(!surface.isEmpty()){
                     float sx=(float)surface.width()/sv.getWidth(),sy=(float)surface.height()/sv.getHeight();
                     Rect src=new Rect(Math.round(crop.left*sx),Math.round(crop.top*sy),Math.round(crop.right*sx),Math.round(crop.bottom*sy));
-                    Bitmap dest=buffer();int epoch=generation;inFlight=true;
-                    PixelCopy.request(sv,src,dest,result->{inFlight=false;
-                        if(valid(epoch)&&result==PixelCopy.SUCCESS)publish(dest,"SURFACE");else{reason("MAP_PIXEL_COPY_RESULT_"+result);clear();}
+                    Bitmap dest=buffer();int epoch=++generation;inFlight=true;requestStarted=SystemClock.uptimeMillis();
+                    final Rect requested=new Rect(crop), requestedLocal=new Rect(local);
+                    PixelCopy.request(sv,src,dest,result->{if(epoch!=generation)return;inFlight=false;
+                        if(valid(epoch)&&result==PixelCopy.SUCCESS&&geometry(sv)&&requested.equals(crop)&&requestedLocal.equals(local))publish(dest,"SURFACE");else{reason("MAP_PIXEL_COPY_RESULT_"+result);clear();}
                     },main);return;
                 }
             }
@@ -90,8 +100,9 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
             if(!geometry(source))return;
             if(SystemClock.uptimeMillis()-lastSnapshot<350)return;
             lastSnapshot=SystemClock.uptimeMillis();
-            int epoch=generation;inFlight=true;
+            int epoch=++generation;inFlight=true;requestStarted=SystemClock.uptimeMillis();
             if(!MapSource.request(source,bitmap->main.post(()->{
+                if(epoch!=generation)return;
                 inFlight=false;
                 if(valid(epoch)){if(bitmap==null){reason("MAP_SNAPSHOT_EMPTY");clear();}else image(source,bitmap,"SNAPSHOT");}
             }))){inFlight=false;reason("MAP_SNAPSHOT_UNAVAILABLE");clear();}
@@ -99,11 +110,18 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     }
     @Override public void draw(Canvas c){
         float d=target.getResources().getDisplayMetrics().density;
-        if(optics.draw(c,getBounds(),front,24*d,4*d)){if(!rendered){rendered=true;Log.i("MetropoleLiquid","GLASS_RENDERED");}return;}
-        solid.setColor(0xff20242c);c.drawRoundRect(new RectF(getBounds()),24*d,24*d,solid);
+        solid.setColor(0xff20242c);
+        c.drawRoundRect(new RectF(getBounds()),24*d,24*d,solid);
+        if(front!=null&&!frontLocal.isEmpty()){
+            Rect area=new Rect(frontLocal);
+            area.offset(getBounds().left,getBounds().top);
+            if(area.intersect(getBounds())&&optics.draw(c,area,front,24*d,4*d)){
+                if(!rendered){rendered=true;Log.i("MetropoleLiquid","GLASS_RENDERED visible="+area.width()+"x"+area.height());}
+            }
+        }
     }
     @Override public void onViewAttachedToWindow(View v){attached=true;generation++;main.removeCallbacks(tick);main.post(tick);}
-    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;main.removeCallbacks(tick);front=null;pending=null;optics.close();}
+    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;frontLocal.setEmpty();optics.close();}
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

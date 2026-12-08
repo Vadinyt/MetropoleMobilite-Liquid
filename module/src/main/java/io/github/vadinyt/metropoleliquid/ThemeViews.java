@@ -19,7 +19,7 @@ final class ThemeViews {
         "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
         "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
         "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
-        "favorite_no_favorite_layout");
+        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map");
     static boolean supports(String name){return NAMES.contains(name);}
     private static View id(View v,int id){return Entry.hostView(v,id);}
     private static void surface(View v,int color){
@@ -85,8 +85,35 @@ final class ThemeViews {
                 break;
             case "home_bottom_sheet_item_unset_favorite":
             case "home_bottom_sheet_item_favorite":
-                rounded(root,CARD,12);text(root,TEXT,0x7f0a0404,0x7f0a0406);text(root,MUTED,0x7f0a0405);
+                                // The native adapter paints the grouped favorites card white.
+                text(root,0xff252830,0x7f0a0404,0x7f0a0406);
+                text(root,0xff535862,0x7f0a0405);
+                Entry.observe(root,()->{
+                    text(root,0xff252830,0x7f0a0404,0x7f0a0406);
+                    text(root,0xff535862,0x7f0a0405);
+                });
                 button(root,0x7f0a0069);break;
+            case "search_activity":
+                surface(root,BG);surfaces(root,BG,0x7f0a06d5,0x7f0a06d8,0x7f0a06dd,0x7f0a02d0);
+                View inputCard=id(root,0x7f0a06d7);
+                if(inputCard!=null&&inputCard.getClass().getName().endsWith("MaterialCardView")){
+                    XposedHelpers.callMethod(inputCard,"setCardBackgroundColor",CARD);
+                    XposedHelpers.callMethod(inputCard,"setRadius",18f*inputCard.getResources().getDisplayMetrics().density);
+                }
+                text(root,TEXT,0x7f0a0866,0x7f0a02d5);searchHints(root);
+                Entry.observe(root,()->{
+                    WindowInsetsController c=root.getWindowInsetsController();
+                    if(c!=null&&(c.getSystemBarsAppearance()&WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)!=0)
+                        c.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+                });break;
+            case "search_item_place":
+            case "search_item_user_position":
+            case "search_item_search_map":
+            case "search_item_header":
+            case "search_item_no_results":
+                surface(root,BG);text(root,TEXT,0x7f0a084b);
+                text(root,MUTED,0x7f0a0239,0x7f0a04db);
+                surfaces(root,0xff303641,0x7f0a027e);break;
             case "line_stop_points_direction_fragment":
             case "line_stops_fragment":
                 surface(root,BG);surfaces(root,BG,0x7f0a0376,0x7f0a06e4,0x7f0a0477,0x7f0a067c,0x7f0a0787);
@@ -96,7 +123,20 @@ final class ThemeViews {
                 surfaces(root,Color.TRANSPARENT,0x7f0a0140);break;
             case "schedules_timesheet_fragment":
                 surface(root,BG);surfaces(root,BG,0x7f0a0439,0x7f0a0370,0x7f0a06d0,0x7f0a07b1,0x7f0a07b0);
-                rounded(id(root,0x7f0a0242),CARD,12);text(root,TEXT,0x7f0a0257,0x7f0a0240,0x7f0a0217,0x7f0a030b,0x7f0a02d7);
+                                rounded(id(root,0x7f0a0242),CARD,12);
+                text(root,TEXT,0x7f0a0257,0x7f0a0240,0x7f0a030b,0x7f0a02d7);
+                // The displayed timetable date is 0x7f0a0217, inside a separate LinearLayout.
+                View date=id(root,0x7f0a0217);
+                if(date instanceof TextView && date.getParent() instanceof LinearLayout){
+                    View dateRow=(View)date.getParent();
+                    rounded(dateRow,CARD,12);
+                    ((TextView)date).setTextColor(TEXT);
+                    Entry.observe(dateRow,()->{
+                        dateRow.setBackgroundTintList(ColorStateList.valueOf(CARD));
+                        TextView label=(TextView)date;
+                        if(label.getCurrentTextColor()!=TEXT)label.setTextColor(TEXT);
+                    });
+                }
                 Entry.observe(root,()->{View table=id(root,0x7f0a06d0);neutralSurface(table);if(table!=null)readable(table);});
                 break;
             case "timesheet_item_view":
