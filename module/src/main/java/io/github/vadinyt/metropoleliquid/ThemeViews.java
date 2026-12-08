@@ -19,7 +19,7 @@ final class ThemeViews {
         "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
         "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
         "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
-        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment");
+        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment","around_me_bottom_sheet_fragment","around_me_bottom_sheet_item_category_mode","around_me_bottom_sheet_item_category_recycler_view","around_me_bottom_sheet_item_line_stop_area","around_me_bottom_sheet_item_line_stop_point","around_me_bottom_sheet_item_bike_sharing_station","around_me_bottom_sheet_item_point_of_sale","around_me_bottom_sheet_item_park","around_me_bottom_sheet_item_park_and_ride","around_me_bottom_sheet_item_point_of_interest","proximity_v2_search_bar");
     static boolean supports(String name){return NAMES.contains(name);}
     private static View id(View v,int id){return Entry.hostView(v,id);}
     private static void surface(View v,int color){
@@ -78,6 +78,14 @@ final class ThemeViews {
         if(v==null||containsEmbeddedContent(v))return;
         rounded(v,CARD,14);neutralSurface(v);readable(v);
     }
+    private static void materialCard(View v,int color,float radius){
+        if(v==null||!v.getClass().getName().endsWith("MaterialCardView"))return;
+        ColorStateList current=(ColorStateList)XposedHelpers.callMethod(v,"getCardBackgroundColor");
+        if(current==null||current.getDefaultColor()!=color)XposedHelpers.callMethod(v,"setCardBackgroundColor",color);
+        float px=radius*v.getResources().getDisplayMetrics().density;
+        Object old=XposedHelpers.callMethod(v,"getRadius");
+        if(!(old instanceof Float)||Math.abs((Float)old-px)>0.1f)XposedHelpers.callMethod(v,"setRadius",px);
+    }
     private static void rounded(View v,int color,float dp){
         if(v==null)return;
         int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
@@ -122,7 +130,42 @@ final class ThemeViews {
                     text(root,0xff252830,0x7f0a0404,0x7f0a0406);
                     text(root,0xff535862,0x7f0a0405);
                 });
-                button(root,0x7f0a0069);break;
+                button(root,0x7f0a0069);
+                View favoriteButton=id(root,0x7f0a0069);
+                if(favoriteButton instanceof Button)((Button)favoriteButton).setBackgroundTintList(ColorStateList.valueOf(0xff303641));
+                break;
+            case "around_me_bottom_sheet_fragment":
+                rounded(root,BG,18);surfaces(root,BG,0x7f0a00a6);text(root,MUTED,0x7f0a00a5);break;
+            case "around_me_bottom_sheet_item_category_mode":
+                surface(root,BG);text(root,TEXT,0x7f0a00a9);break;
+            case "around_me_bottom_sheet_item_category_recycler_view":
+                surface(root,BG);surfaces(root,BG,0x7f0a016f);
+                surfaces(root,0xff303641,0x7f0a027e);break;
+            case "around_me_bottom_sheet_item_line_stop_area":
+            case "around_me_bottom_sheet_item_line_stop_point":
+            case "around_me_bottom_sheet_item_bike_sharing_station":
+            case "around_me_bottom_sheet_item_point_of_sale":
+            case "around_me_bottom_sheet_item_park":
+            case "around_me_bottom_sheet_item_park_and_ride":
+            case "around_me_bottom_sheet_item_point_of_interest":
+                materialCard(root,CARD,12);
+                text(root,TEXT,0x7f0a084b,0x7f0a00e5,0x7f0a0740);
+                text(root,MUTED,0x7f0a0239,0x7f0a0279);
+                surfaces(root,0xff303641,0x7f0a027e);
+                Entry.observe(root,()->{
+                    materialCard(root,CARD,12);
+                    text(root,TEXT,0x7f0a084b);
+                    text(root,MUTED,0x7f0a0239,0x7f0a0279);
+                });break;
+            case "proximity_v2_search_bar":
+                materialCard(id(root,0x7f0a06d6),CARD,24);
+                text(root,TEXT,0x7f0a0075);
+                View lookup=id(root,0x7f0a00c6);
+                if(lookup instanceof Button){
+                    XposedHelpers.callMethod(lookup,"setIconTint",ColorStateList.valueOf(TEXT));
+                    ((Button)lookup).setBackgroundTintList(ColorStateList.valueOf(CARD));
+                }
+                break;
             case "search_activity":
                 surface(root,BG);surfaces(root,BG,0x7f0a06d5,0x7f0a06d8,0x7f0a06dd,0x7f0a02d0);
                 View inputCard=id(root,0x7f0a06d7);
@@ -207,6 +250,9 @@ final class ThemeViews {
             case "accountforwardmenu_fragment":
                 // Preserve the logo and native account menu rows, no authentication changes.
                 surface(root,BG);surfaces(root,BG,0x7f0a04d1,0x7f0a0751);
+                // The logo is intentionally retained on its own light surface.
+                View logo=id(root,0x7f0a0926);if(logo!=null)rounded(logo,0xfff5f5f7,14);
+                android.util.Log.i("MetropoleLiquid","ACCOUNT_MENU_NATIVE_LAYOUT");
                 break;
             case "line_disruptions_v2_fragment":
                 surface(root,BG);surfaces(root,BG,0x7f0a01ee,0x7f0a067c,0x7f0a0678);text(root,TEXT,0x7f0a058d);break;

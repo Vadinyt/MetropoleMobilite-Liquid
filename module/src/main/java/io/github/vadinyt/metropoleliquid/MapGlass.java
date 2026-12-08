@@ -15,7 +15,11 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
     private final Point targetOrigin=new Point(),sourceOrigin=new Point();
     private final Rect crop=new Rect(),local=new Rect(),frontLocal=new Rect();
     private final Rect targetVisible=new Rect(),sourceVisible=new Rect();
-    private Bitmap front,pending;
+    private Bitmap front,pending,textureBuffer;
+    private java.lang.ref.WeakReference<View> navConsumer=new java.lang.ref.WeakReference<>(null);
+    Bitmap frontForNavigation(View nav){navConsumer=new java.lang.ref.WeakReference<>(nav);return attached&&target.isShown()&&target.hasWindowFocus()&&map.isShown()?front:null;}
+    Rect frontRegion(){return new Rect(frontLocal);}
+    private void invalidateNav(){View nav=navConsumer.get();if(nav!=null&&nav.isShown())nav.invalidate();}
     private boolean attached,inFlight,rendered;
     private int generation;
     private long lastSnapshot, requestStarted;
@@ -26,7 +30,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         if(target.isAttachedToWindow())onViewAttachedToWindow(target);
     }
     private void reason(String value){if(!value.equals(previousReason)){previousReason=value;Log.i("MetropoleLiquid",value);}}
-    private void clear(){if(front!=null){front=null;invalidateSelf();}}
+    private void clear(){if(front!=null){front=null;invalidateSelf();invalidateNav();}}
     private View find(View v,Class<?> type){
         if(type.isInstance(v))return v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View s=find(g.getChildAt(i),type);if(s!=null)return s;}}
@@ -58,7 +62,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
                 Math.min(bitmap.getWidth(),Math.round(crop.right*sx)),Math.min(bitmap.getHeight(),Math.round(crop.bottom*sy)));
     }
     private void publish(Bitmap dest,String kind){
-        Bitmap old=front;front=dest;pending=old;frontLocal.set(local);invalidateSelf();reason("MAP_BACKDROP_READY_"+kind);
+        Bitmap old=front;front=dest;pending=old;frontLocal.set(local);invalidateSelf();invalidateNav();reason("MAP_BACKDROP_READY_"+kind);
     }
     private boolean valid(int epoch){return attached&&epoch==generation&&target.hasWindowFocus()&&target.isShown();}
     private void image(View source,Bitmap bitmap,String kind){
@@ -79,8 +83,11 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         try{
             TextureView texture=(TextureView)find(map,TextureView.class);
             if(texture!=null&&texture.isAvailable()&&texture.isShown()&&geometry(texture)){
-                Bitmap raw=texture.getBitmap(Math.max(1,Math.min(720,texture.getWidth()/2)),Math.max(1,Math.min(1280,texture.getHeight()/2)));
-                if(raw!=null){image(texture,raw,"TEXTURE");raw.recycle();return;}
+                int tw=Math.max(1,Math.min(720,texture.getWidth()/2)),th=Math.max(1,Math.min(1280,texture.getHeight()/2));
+                if(textureBuffer==null||textureBuffer.getWidth()!=tw||textureBuffer.getHeight()!=th)
+                    textureBuffer=Bitmap.createBitmap(tw,th,Bitmap.Config.ARGB_8888);
+                Bitmap raw=texture.getBitmap(textureBuffer);
+                if(raw!=null){image(texture,raw,"TEXTURE");return;}
             }
             SurfaceView sv=(SurfaceView)find(map,SurfaceView.class);
             if(sv!=null&&sv.isShown()&&sv.getHolder().getSurface().isValid()&&geometry(sv)){
@@ -119,14 +126,14 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
                 // Restore the aligned map beneath the rounded optical edge. The shader
                 // itself still receives the identical source region, without stretching.
                 c.drawBitmap(front,null,new RectF(area),copyPaint);
-                if(optics.draw(c,area,front,24*d,4*d)){
+                if(optics.draw(c,area,front,24*d,2.8f*d)){
                 if(!rendered){rendered=true;Log.i("MetropoleLiquid","GLASS_RENDERED visible="+area.width()+"x"+area.height());}
                 }else{c.drawRoundRect(new RectF(getBounds()),24*d,24*d,solid);}
             }
         }
     }
     @Override public void onViewAttachedToWindow(View v){attached=true;generation++;main.removeCallbacks(tick);main.post(tick);}
-    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;frontLocal.setEmpty();optics.close();}
+    @Override public void onViewDetachedFromWindow(View v){attached=false;generation++;inFlight=false;main.removeCallbacks(tick);front=null;pending=null;textureBuffer=null;frontLocal.setEmpty();invalidateNav();navConsumer.clear();optics.close();}
     @Override public void setAlpha(int a){}
     @Override public void setColorFilter(ColorFilter f){}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}

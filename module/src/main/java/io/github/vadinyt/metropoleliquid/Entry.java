@@ -29,7 +29,7 @@ public final class Entry implements IXposedHookLoadPackage {
                     if(ctx.getPackageManager().getPackageInfo(PACKAGE,0).getLongVersionCode()!=VERSION){
                         XposedBridge.log("MetropoleLiquid: unsupported app version; no hooks installed");return;
                     }
-                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.6.0-alpha");MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
+                    installed=true;android.util.Log.i("MetropoleLiquid","MODULE_VERSION=0.7.0-alpha");MapSource.install(lp.classLoader);install();XposedBridge.log("MetropoleLiquid: layout hooks ready");
                 }catch(Throwable e){XposedBridge.log(e);}
             }
         });
@@ -159,9 +159,7 @@ public final class Entry implements IXposedHookLoadPackage {
     private static void styleNav(View nav){
         if(XposedHelpers.getAdditionalInstanceField(nav,"liquidNav")!=null)return;
         XposedHelpers.setAdditionalInstanceField(nav,"liquidNav",Boolean.TRUE);
-        GradientDrawable capsule=bg(nav,0xff1b2028,24);
-        capsule.setStroke(Math.max(1,Math.round(dp(nav,0.65f))),0xff535c69);
-        final Drawable surface=new InsetDrawable(capsule,Math.round(dp(nav,10)),0,Math.round(dp(nav,10)),Math.round(dp(nav,4)));
+        final Drawable surface=new InsetDrawable(new HomeNavGlass(nav),Math.round(dp(nav,10)),0,Math.round(dp(nav,10)),Math.round(dp(nav,4)));
         nav.setBackgroundTintList(null);nav.setBackground(surface);
         ColorStateList colors=new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{ACCENT,TEXT});
         observe(nav,()->{
