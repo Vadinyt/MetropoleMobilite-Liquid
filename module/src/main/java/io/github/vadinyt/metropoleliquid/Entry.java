@@ -84,8 +84,20 @@ public final class Entry implements IXposedHookLoadPackage {
         }
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)labels(g.getChildAt(i),color);}
     }
+    // Host resource IDs are not part of this module's generated R class.
+    // Validate them using the host's runtime Resources before looking up the view.
+    @android.annotation.SuppressLint("ResourceType")
+    private static View hostView(View root,int id){
+        if(root==null)return null;
+        try{
+            android.content.res.Resources resources=root.getResources();
+            if(!PACKAGE.equals(resources.getResourcePackageName(id))
+                    || !"id".equals(resources.getResourceTypeName(id)))return null;
+            return root.findViewById(id);
+        }catch(android.content.res.Resources.NotFoundException e){return null;}
+    }
     private static void chrome(View root,int id){
-        View v=root.findViewById(id);if(v==null)return;set(v,GRAPHITE,0);
+        View v=hostView(root,id);if(v==null)return;set(v,GRAPHITE,0);
     }
     private static void apply(String name,View root){
         if(ROWS.contains(name)){
@@ -104,7 +116,7 @@ public final class Entry implements IXposedHookLoadPackage {
         switch(name){
             case "main_instant_system_activity":
                 // Only shared chrome; do not traverse ticket/account content.
-                View nav=root.findViewById(0x7f0a010b);
+                View nav=hostView(root,0x7f0a010b);
                 if(nav!=null&&nav.getClass().getName().endsWith("BottomNavigationView")){
                     set(nav,GRAPHITE,20);
                     ColorStateList colors=new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{ACCENT,MUTED});
@@ -114,13 +126,13 @@ public final class Entry implements IXposedHookLoadPackage {
                 chrome(root,0x7f0a049b);chrome(root,0x7f0a049d);chrome(root,0x7f0a07ae);
                 break;
             case "home_search_bar":
-                View search=root.findViewById(0x7f0a034a);
+                View search=hostView(root,0x7f0a034a);
                 if(search!=null&&search.getClass().getName().endsWith("MaterialCardView")){
                     XposedHelpers.callMethod(search,"setRadius",dp(search,22));
                 }
                 break;
             case "home_bottom_sheet_fragment":
-                View target=root.findViewById(0x7f0a0112);
+                View target=hostView(root,0x7f0a0112);
                 if(target!=null){
                     set(target,GRAPHITE,24);
                     if(Build.VERSION.SDK_INT>=33){
@@ -128,8 +140,8 @@ public final class Entry implements IXposedHookLoadPackage {
                             @Override public void onViewAttachedToWindow(View v){
                                 v.post(()->{try{
                                     if(!v.isAttachedToWindow())return;
-                                    View home=v.getRootView().findViewById(0x7f0a06b4);
-                                    View map=home==null?null:home.findViewById(0x7f0a04a3);
+                                    View home=hostView(v.getRootView(),0x7f0a06b4);
+                                    View map=home==null?null:hostView(home,0x7f0a04a3);
                                     if(map==null||!map.getClass().getName().endsWith("GenericMapTouchableWrapperLayout"))return;
                                     if(!(target.getBackground() instanceof MapGlass))target.setBackground(new MapGlass(target,map));
                                 }catch(Throwable e){XposedBridge.log("MetropoleLiquid: map fallback "+e);}});
