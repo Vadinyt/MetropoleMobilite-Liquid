@@ -73,7 +73,7 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         if(target.getBackground()!=this){reason("MAP_BACKGROUND_REPLACED");onViewDetachedFromWindow(target);target.removeOnAttachStateChangeListener(this);return;}
         if(!target.isShown()||target.getWindowVisibility()!=View.VISIBLE||!target.hasWindowFocus()){clear();return;}
         if(inFlight){
-            if(SystemClock.uptimeMillis()-requestStarted>3000){generation++;inFlight=false;reason("MAP_CAPTURE_TIMEOUT");clear();}
+            if(SystemClock.uptimeMillis()-requestStarted>3000){generation++;inFlight=false;pending=null;reason("MAP_CAPTURE_TIMEOUT");clear();}
             else return;
         }
         try{
@@ -115,8 +115,13 @@ final class MapGlass extends Drawable implements View.OnAttachStateChangeListene
         if(front!=null&&!frontLocal.isEmpty()){
             Rect area=new Rect(frontLocal);
             area.offset(getBounds().left,getBounds().top);
-            if(area.intersect(getBounds())&&optics.draw(c,area,front,24*d,4*d)){
+            if(getBounds().contains(area)){
+                // Restore the aligned map beneath the rounded optical edge. The shader
+                // itself still receives the identical source region, without stretching.
+                c.drawBitmap(front,null,new RectF(area),copyPaint);
+                if(optics.draw(c,area,front,24*d,4*d)){
                 if(!rendered){rendered=true;Log.i("MetropoleLiquid","GLASS_RENDERED visible="+area.width()+"x"+area.height());}
+                }else{c.drawRoundRect(new RectF(getBounds()),24*d,24*d,solid);}
             }
         }
     }

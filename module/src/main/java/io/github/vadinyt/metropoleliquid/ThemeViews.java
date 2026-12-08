@@ -19,12 +19,12 @@ final class ThemeViews {
         "disruptions_boards_fragment","disruptions_states_subnetwork_section_item","disruption_detail_fragment",
         "line_disruptions_v2_fragment","settings_fragment","settings_item_default","settings_item_switch","settings_item_header",
         "settings_item_switch_value","settings_item_value","settings_item_icon_value","favorite_next_departures_no_favorites_layout",
-        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map");
+        "favorite_no_favorite_layout","search_activity","search_item_place","search_item_header","search_item_no_results","search_item_user_position","search_item_search_map","generic_map_fragment","line_disruptions_disruption_item","accountforwardmenu_fragment");
     static boolean supports(String name){return NAMES.contains(name);}
     private static View id(View v,int id){return Entry.hostView(v,id);}
     private static void surface(View v,int color){
         if(v==null)return;
-        v.setBackgroundTintList(null);
+        if(v.getBackgroundTintList()!=null)v.setBackgroundTintList(null);
         Drawable old=v.getBackground();
         if(!(old instanceof ColorDrawable)||((ColorDrawable)old).getColor()!=color)v.setBackgroundColor(color);
     }
@@ -50,6 +50,34 @@ final class ThemeViews {
         }
         if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)neutralSurface(group.getChildAt(i));}
     }
+    private static boolean containsEmbeddedContent(View v){
+        if(v instanceof android.webkit.WebView || v.getClass().getName().startsWith("androidx.compose."))return true;
+        if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(containsEmbeddedContent(g.getChildAt(i)))return true;}
+        return false;
+    }
+    private static void accentRealtime(View root){
+        View departure=id(root,0x7f0a083d);
+        if(departure==null)return;
+        View label=id(departure,0x7f0a07ca);
+        if(label instanceof TextView){
+            TextView t=(TextView)label;int c=t.getCurrentTextColor();
+            if(Color.green(c)>Color.red(c)+20 && Color.green(c)>Color.blue(c)+15 && Color.green(c)<185)
+                t.setTextColor(0xff70dda1);
+        }
+        View indicator=id(departure,0x7f0a07a9);
+        if(indicator instanceof ImageView && indicator.isShown()){
+            ImageView image=(ImageView)indicator;
+            ColorStateList colors=image.getImageTintList();
+            if(colors!=null){int c=colors.getColorForState(image.getDrawableState(),colors.getDefaultColor());
+                if(Color.green(c)>Color.red(c)+20 && Color.green(c)>Color.blue(c)+15 && Color.green(c)<185)
+                    image.setImageTintList(ColorStateList.valueOf(0xff70dda1));
+            }
+        }
+    }
+    private static void alertCard(View v){
+        if(v==null||containsEmbeddedContent(v))return;
+        rounded(v,CARD,14);neutralSurface(v);readable(v);
+    }
     private static void rounded(View v,int color,float dp){
         if(v==null)return;
         int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
@@ -74,7 +102,9 @@ final class ThemeViews {
         switch(name){
             case "home_bottom_sheet_fragment":
                 // Transparent original underlay; leave the active MapGlass drawable intact.
+                surface(root,Color.TRANSPARENT);
                 surfaces(root,Color.TRANSPARENT,0x7f0a0110,0x7f0a010f);
+                Entry.observe(root,()->surfaces(root,Color.TRANSPARENT,0x7f0a0110,0x7f0a010f));
                 View search=id(root,0x7f0a034d);
                 if(search!=null&&search.getClass().getName().endsWith("MaterialCardView")){
                     XposedHelpers.callMethod(search,"setCardBackgroundColor",CARD);
@@ -152,18 +182,31 @@ final class ThemeViews {
             case "next_departures_direction_time_item":
                 if(root.getClass().getName().endsWith("CardView"))XposedHelpers.callMethod(root,"setCardBackgroundColor",CARD);
                 text(root,TEXT,0x7f0a0259,0x7f0a0245);
-                Entry.observe(root,()->readable(root));break;
+                Entry.observe(root,()->{readable(root);accentRealtime(root);});break;
             case "next_departures_timesboard_item_v2":
                 surface(root,CARD);Entry.observe(root,()->readable(root));break;
             case "disruptions_boards_fragment":
-                // Keep Compose segmented control and its label native; darken only the list.
-                surfaces(root,BG,0x7f0a067c,0x7f0a0676);break;
+                // Do not alter the Compose control itself; theme its native container only.
+                surface(root,BG);surfaces(root,BG,0x7f0a020b,0x7f0a067c,0x7f0a0676);
+                surfaces(root,0xff303641,0x7f0a070a);break;
             case "disruptions_states_subnetwork_section_item":
                 surface(root,BG);text(root,TEXT,0x7f0a07fa,0x7f0a07fb);break;
             case "disruption_detail_fragment":
                 // Preserve native alert content and its WebView; only outer gutter.
                 surface(root,BG);
                 if(root instanceof ViewGroup&&((ViewGroup)root).getChildCount()>0)surface(((ViewGroup)root).getChildAt(0),BG);
+                View detail=id(root,0x7f0a0464);
+                if(detail!=null)detail.post(()->{if(detail.isAttachedToWindow())alertCard(detail);});
+                break;
+            case "line_disruptions_disruption_item":
+                root.post(()->{if(root.isAttachedToWindow())alertCard(root);});break;
+            case "generic_map_fragment":
+                // Only the native map control strip, never the map rendering surface.
+                surfaces(root,CARD,0x7f0a0067);
+                break;
+            case "accountforwardmenu_fragment":
+                // Preserve the logo and native account menu rows, no authentication changes.
+                surface(root,BG);surfaces(root,BG,0x7f0a04d1,0x7f0a0751);
                 break;
             case "line_disruptions_v2_fragment":
                 surface(root,BG);surfaces(root,BG,0x7f0a01ee,0x7f0a067c,0x7f0a0678);text(root,TEXT,0x7f0a058d);break;
